@@ -20,6 +20,7 @@ public class MemberFieldValidator {
 
     private static final String USERNAME_ALLOWED_CHARS_REGEX = "^[a-zA-Z0-9]*$";
     private static final String USERNAME_STARTS_WITH_LETTER_REGEX = "^[a-zA-Z].*$";
+    private static final String EMAIL_REGEX = "^[a-zA-Z0-9][a-zA-Z0-9_%+-]*(?:\\.[a-zA-Z0-9_%+-]+)*" + "@" + "[a-zA-Z0-9]+(?:[a-zA-Z0-9-]*[a-zA-Z0-9])?" + "(\\.[A-Za-z]{2,})+$";
 
     @WorkStep("아이디 유효성 검사")
     public void validateUsername(String username) {
@@ -38,6 +39,19 @@ public class MemberFieldValidator {
             throw new ApplicationException(INVALID_FORMAT, "error.member.username.invalidFormat");
         }else if (!username.matches(USERNAME_STARTS_WITH_LETTER_REGEX)) {
             throw new ApplicationException(INVALID_FORMAT, "error.member.username.invalidStart");
+        }
+    }
+
+    @WorkStep("이메일 유효성 검사")
+    public void validateEmail(String email) {
+        //필수값
+        if(email == null || email.trim().isBlank()) {
+            throw new ApplicationException(REQUIRED_VALUE, "error.member.email.required");
+        }
+
+        //형식
+        if(!email.matches(EMAIL_REGEX)) {
+            throw new ApplicationException(INVALID_FORMAT, "error.member.email.format");
         }
     }
 
