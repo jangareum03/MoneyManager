@@ -1,6 +1,7 @@
 package com.moneymanager.member.service.application;
 
 import com.moneymanager.global.exception.ApplicationException;
+import com.moneymanager.member.domain.dto.response.EmailAvailabilityResponse;
 import com.moneymanager.member.domain.dto.response.UsernameAvailabilityResponse;
 import com.moneymanager.member.service.validation.MemberDuplicateValidator;
 import com.moneymanager.member.service.validation.MemberFieldValidator;
@@ -101,6 +102,51 @@ class MemberInfoServiceTest {
             //when
             UsernameAvailabilityResponse result =
                     target.processUsernameVerification(username);
+
+            //then
+            assertThat(result)
+                    .isNotNull()
+                    .hasFieldOrPropertyWithValue("available", false);
+        }
+
+    }
+
+
+    @Nested
+    @DisplayName("이메일 사용 가능 확인 메서드는")
+    class VerificationEmail {
+
+        @Test
+        @DisplayName("사용 가능한 이메일이면 사용 가능을 반환한다.")
+        void returnsResponse_whenEmailIsValid() {
+            //given
+            String email = MemberTestData.DEFAULT_EMAIL;
+
+            given(duplicateValidator.existsEmail(email))
+                    .willReturn(false);
+
+            //when
+            EmailAvailabilityResponse result =
+                    target.processEmailVerification(email);
+
+            //then
+            assertThat(result)
+                    .isNotNull()
+                    .hasFieldOrPropertyWithValue("available", true);
+        }
+
+        @Test
+        @DisplayName("이미 존재하는 이메일이면 사용 불가를 반환한다.")
+        void returnsResponse_whenEmailIsDuplicate() {
+            //given
+            String email = MemberTestData.DEFAULT_EMAIL;
+
+            given(duplicateValidator.existsEmail(email))
+                    .willReturn(true);
+
+            //when
+            EmailAvailabilityResponse result =
+                    target.processEmailVerification(email);
 
             //then
             assertThat(result)

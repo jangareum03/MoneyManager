@@ -70,4 +70,43 @@ class MemberDuplicateValidatorTest {
 
     }
 
+
+    @Nested
+    @DisplayName("이메일 존재 확인 메서드는")
+    class ExistenceEmail {
+
+        @Test
+        @DisplayName("이메일이 존재하면 true를 반환한다.")
+        void returnsTrue_whenEmailExist() {
+        	//given
+            String email = MemberTestData.DEFAULT_EMAIL;
+
+            given(memberRepository.existsByEmail(email))
+                    .willReturn(1);
+
+        	//when
+            boolean result = target.existsEmail(email);
+
+        	//then
+        	assertThat(result).isTrue();
+        }
+
+        @Test
+        @DisplayName("이메일이 존재하지 않으면 false을 반환한다.")
+        void returnsFalse_whenEmailDoesNotExist() {
+            //given
+            String email = MemberTestData.DEFAULT_EMAIL;
+
+            given(memberRepository.existsByEmail(email))
+                    .willReturn(0);
+
+            //when
+            boolean result = target.existsEmail(email);
+
+            //then
+            assertThat(result).isFalse();
+        }
+
+    }
+
 }

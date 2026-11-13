@@ -25,4 +25,9 @@ public class MemberDuplicateValidator {
         return memberRepository.existsByUsername(username) == 1;
     }
 
+    @WorkStep("이메일 존재여부 검사")
+    public boolean existsEmail(String email) {
+        return memberRepository.existsByEmail(email) == 1;
+    }
+
 }
