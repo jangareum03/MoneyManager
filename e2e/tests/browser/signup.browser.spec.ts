@@ -390,7 +390,7 @@ test.describe('비밀번호 이중 확인 검사', () => {
         ).toHaveCount(1);
     });
 
-    test.only('비밀번호 확인을 미입력하면 필수 메시지가 표시된다.', async ({ page }) => {
+    test('비밀번호 확인을 미입력하면 필수 메시지가 표시된다.', async ({ page }) => {
         const password = page.getByLabel('비밀번호', {exact: true});
         const confirm = page.getByLabel('비밀번호 확인', {exact: true});
 
@@ -434,6 +434,61 @@ test.describe('비밀번호 이중 확인 검사', () => {
 
         await expect(message).toBeVisible();
         await expect(message).toHaveClass(/message--success/);
+    });
+
+});
+
+test.describe('이메일 중복 확인 테스트', () => {
+
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/signup');
+    })
+
+    test('이메일을 입력하지 않고 전송 버튼을 클릭하면 오류 메시지가 표시된다.', async ({ page }) => {
+        const email = page.getByLabel('이메일', {exact: true});
+
+        const message = page.getByText("이메일을 확인해주세요.");
+
+        await email.fill('');
+        await page.getByRole('button', {name: '전송'}).click();
+
+        await expect(message).toBeVisible();
+        await expect(message).toHaveClass(/message--error/);
+    });
+
+    const emailFormats = [
+        ["전체에 특수문자 2개", "apple12@exa@mple.com"],
+        ["전체에 마핌표가 미입력", "test@examplecom"],
+        ["로컬파트에 한글을 입력", "한글@example.com"],
+        ["로컬파트에 !를 입력", "apple!12@example.com"],
+        ["도메인파트에 한글을 입력", "test@example가.comㄱ"],
+        ["도메인파트 끝이 마침표로 입력", "test@example.com."]
+    ];
+    for(const [format, value] of emailFormats) {
+        test(`이메일 ${format}하고 전송 버튼을 클릭하면 오류 메시지가 표시된다.`, async ({ page }) => {
+            const email = page.getByLabel('이메일', {exact: true});
+            const message = page.getByText('이메일 형식에 맞게 입력해주세요.');
+
+            await email.fill(value);
+            await page.getByRole('button', {name: '전송'}).click();
+
+            await expect(message).toBeVisible();
+            await expect(message).toHaveClass(/message--error/);
+        });
+    }
+
+    test('이메일 확인 실패 후 값을 변경하면 오류 메시지가 표시되지 않는다.', async ({ page }) => {
+        const email = page.getByLabel('이메일', {exact: true});
+        const message = page.getByText('이메일 형식에 맞게 입력해주세요.');
+
+        await email.fill('test');
+        await page.getByRole('button', {name: '전송'}).click();
+
+        await expect(message).toBeVisible();
+
+        await email.fill('test@example.com');
+
+        await expect(message).toBeHidden();
     });
 
 });

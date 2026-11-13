@@ -39,7 +39,7 @@
                 <label class="signup-page__label signup-page__label--required" for="email">이메일</label>
                 <div class="signup-page__email-group">
                     <input type="email" id="email" class="signup-page__input" name="email" placeholder="이메일을 입력해주세요.">
-                    <button class="button button--action button--medium" type="button">전송</button>
+                    <button class="button button--action button--medium" type="button" data-action="send-verification">전송</button>
                 </div>
             </div>
 
@@ -82,6 +82,8 @@
             passwordFormat: /*[[#{error.member.password.format}]]*/ '',
             passwordMismatch: /*[[#{error.member.password.mismatch}]]*/ '',
             passwordMatch:  /*[[#{success.member.password}]]*/ '',
+            emailRequired:  /*[[#{error.member.email.required}]]*/'',
+            emailFormat: /*[[#{error.member.email.format}]]*/'',
             networkError:  /*[[#{alert.member.signupNetwork}]]*/ ''
         };
     </script>
