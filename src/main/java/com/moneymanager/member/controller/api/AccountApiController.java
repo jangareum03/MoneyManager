@@ -3,6 +3,7 @@ package com.moneymanager.member.controller.api;
 
 import com.moneymanager.global.annotation.ApiController;
 import com.moneymanager.global.dto.ApiResponse;
+import com.moneymanager.member.domain.dto.response.EmailAvailabilityResponse;
 import com.moneymanager.member.domain.dto.response.UsernameAvailabilityResponse;
 import com.moneymanager.member.service.application.MemberInfoService;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +35,20 @@ public class AccountApiController {
         UsernameAvailabilityResponse response = memberInfoService.processUsernameVerification(username);
         if(response.available()) {
             message = "success.member.username";
+        }
+
+        return ResponseEntity.ok(
+                ApiResponse.success(message, response)
+        );
+    }
+
+    @GetMapping("/email-availability")
+    public ResponseEntity<ApiResponse<EmailAvailabilityResponse>> emailAvailability(@RequestParam String email) {
+        String message = "error.member.email.duplicate";
+
+        EmailAvailabilityResponse response = memberInfoService.processEmailVerification(email);
+        if(response.available()) {
+            message = null;
         }
 
         return ResponseEntity.ok(

@@ -35,6 +35,8 @@ public class MemberInfoService {
 
     @WorkLog("이메일 중복 확인")
     public EmailAvailabilityResponse processEmailVerification(String email) {
+        fieldValidator.validateEmail(email);
+
         boolean isExist = duplicateValidator.existsEmail(email);
 
         return new EmailAvailabilityResponse(!isExist);

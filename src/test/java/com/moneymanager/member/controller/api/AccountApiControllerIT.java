@@ -87,4 +87,64 @@ class AccountApiControllerIT extends ControllerIntegrationTest {
 
     }
 
+
+    @Nested
+    @DisplayName("이메일 중복 확인 메서드는")
+    class AvailabilityEmail {
+
+        final String URI = BASE_URI + "/email-availability";
+
+        @Test
+        @DisplayName("미가입된 이메일은 200 상태코드와 사용 가능 응답을 반환한다.")
+        void returns200_whenEmailDoesNotExist() throws Exception {
+            //given
+            String email = "test123@test.com";
+
+            //when
+            mockMvc.perform(
+                            get(URI)
+                                    .param("email", email)
+                    )
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.message").value(nullValue()))
+                    .andExpect(jsonPath("$.data.available").value(true));
+        }
+
+        @Test
+        @DisplayName("가입된 이메일은 200 상태코드와 사용 불가 응답을 반환한다.")
+        void returns200_whenEmailExists() throws Exception {
+            //given
+            String email = MemberTestData.DEFAULT_EMAIL;
+
+            //when
+            mockMvc.perform(
+                            get(URI)
+                                    .param("email", email)
+                    )
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.message").value("이미 사용 중인 이메일입니다."))
+                    .andExpect(jsonPath("$.data.available").value(false));
+        }
+
+        @Test
+        @DisplayName("유효하지 않은 이메일은 400 상태코드를 반환한다.")
+        void returns400_whenEmailIsInvalid() throws Exception {
+            //given
+            String email = "test123@test";
+
+            //when
+            mockMvc.perform(
+                            get(URI)
+                                    .param("email", email)
+                    )
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("이메일 형식에 맞게 입력해주세요."))
+                    .andExpect(jsonPath("$.data").value(nullValue()));
+        }
+
+    }
+
 }

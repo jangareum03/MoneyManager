@@ -117,6 +117,26 @@ class MemberInfoServiceTest {
     class VerificationEmail {
 
         @Test
+        @DisplayName("이메일이 유효하지 않으면 예외가 발생한다.")
+        void throwsException_whenEmailIsValid() {
+            //given
+            String email = MemberTestData.DEFAULT_EMAIL;
+
+            willThrow(ApplicationException.class)
+                    .given(fieldValidator)
+                    .validateEmail(email);
+
+            //when
+            assertThatThrownBy(() -> {
+                target.processEmailVerification(email);
+            })
+                    .isInstanceOf(ApplicationException.class);
+
+            //then
+            verifyNoInteractions(duplicateValidator);
+        }
+
+        @Test
         @DisplayName("사용 가능한 이메일이면 사용 가능을 반환한다.")
         void returnsResponse_whenEmailIsValid() {
             //given
