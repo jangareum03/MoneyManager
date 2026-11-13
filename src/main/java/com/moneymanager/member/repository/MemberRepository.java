@@ -41,4 +41,22 @@ public class MemberRepository {
         return jdbcTemplate.queryForObject(sql, Integer.class, username);
     }
 
+    public Integer existsByEmail(String email) {
+        String sql = """
+                SELECT
+                    CASE
+                        WHEN EXISTS(
+                            SELECT 1
+                            FROM member
+                            WHERE email = ?
+                        )
+                        THEN 1
+                        ELSE 0
+                    END AS isExist
+                FROM dual
+                """;
+
+        return jdbcTemplate.queryForObject(sql, Integer.class, email);
+    }
+
 }
