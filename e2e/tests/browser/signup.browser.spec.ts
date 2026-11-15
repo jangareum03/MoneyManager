@@ -491,4 +491,27 @@ test.describe('이메일 중복 확인 테스트', () => {
         await expect(message).toBeHidden();
     });
 
+    test('증복된 이메일을 입력하고 전송 버튼을 클릭하면 오류 메시지가 표시된다.', async ({ page }) => {
+        const email = page.getByLabel('이메일', {exact: true});
+        const message = page.getByText('이미 사용 중인 이메일입니다.');
+
+        await email.fill('test@test.com');
+        await page.getByRole('button', {name: '전송'}).click();
+
+        await expect(message).toBeVisible();
+        await expect(message).toHaveClass(/message--error/);
+    });
+
+    test('사용 가능한 이메일을 입력하고 전송 버튼을 클릭하면 버튼과 입력란이 비활성화가 된다.', async ({ page }) => {
+        const email = page.getByLabel('이메일', {exact: true});
+        const button = page.getByRole('button', {name: '전송'});
+
+        await email.fill('hong123@example.com');
+        await button.click();
+
+        //비활성화
+        await expect(button).toBeDisabled();
+        await expect(email).toBeDisabled();
+    });
+
 });

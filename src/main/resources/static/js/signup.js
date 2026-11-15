@@ -22,6 +22,10 @@ const passwordState = {
 let lastUsername = null;
 let usernameController = null;
 
+//타이머
+let timerId = null;
+let unlockTimerId = null;
+
 
 //----------[ ▼ 초기화 및 이벤트를 연결합니다. ]----------
 document.addEventListener("DOMContentLoaded", initSignupPage);
@@ -46,7 +50,12 @@ function bindButtonEvents() {
 async function handleInputFocusOut(event) {
     const input = event.target;
 
-    if(!input.matches(".signup-page__input")) {
+    if(!(input instanceof HTMLInputElement) || !input.matches(".signup-page__input")) {
+        return;
+    }
+
+    if(input.matches(".signup-page__code-group .signup-page__input")) {
+        await handleVerificationCodeBlur(event);
         return;
     }
 
@@ -73,7 +82,7 @@ function handleInputChange(event) {
 
     switch (input.id) {
         case "username":
-            hideFieldMessage(input.closest('.signup-page__field'));
+            removeFieldMessage(input.closest('.signup-page__field'));
 
             handleUsernameChange(event);
             break;
@@ -81,16 +90,16 @@ function handleInputChange(event) {
         case "re-password":
             canSignup.pwd = false;
 
-            hideFieldMessage(input.closest('.signup-page__field'));
+            removeFieldMessage(input.closest('.signup-page__field'));
             break;
         case "email":
-            hideFieldMessage(input.closest('.signup-page__field'));
+            removeFieldMessage(input.closest('.signup-page__field'));
             break;
     }
 }
 
 //----------[ ▼ 버튼 클릭 이벤트를 연결합니다. ]----------
-function handleButtonClick(event) {
+async function handleButtonClick(event) {
     const button = event.target.closest('button');
 
     if(!button) {
@@ -99,7 +108,7 @@ function handleButtonClick(event) {
 
     switch (button.dataset.action) {
         case 'send-verification' :
-            handleSendVerification(button);
+            await handleSendVerification(button);
             break;
     }
 }
@@ -117,42 +126,43 @@ function handleUsernameChange() {
 //----------[ ▼ 아이디 입력란 포커스 아웃 이벤트를 처리합니다. ]----------
 async function handleUsernameBlur(event) {
     const input = event.target;
-    const value = input.value.trim();
+    const username = input.value.trim();
     const field = input.closest('.signup-page__field');
 
     //아이디 미입력
-    if(value === "") {
+    if(!username) {
         lastUsername = null;
 
-        showFieldMessage(field, Message.page("usernameRequired"));
+        renderFieldMessage(field, Message.page("usernameRequired"));
         return;
     }
 
     //기존값과 동일하면 종료
-    if(value === lastUsername) {
+    if(username === lastUsername) {
         return;
     }
 
-    await checkDuplicateUsername(value, field, input);
+    await checkDuplicateUsername(username, input);
 }
 
 //----------[ ▼ 아이디 중복 확인 API를 호출합니다. ]----------
-async function checkDuplicateUsername(username, field, input) {
+async function checkDuplicateUsername(username, input) {
+    const field = input.parentElement;
+
     usernameController?.abort();
 
     const controller = new AbortController();
     usernameController = controller;
 
     try{
-        const promise = await fetchUsernameAvailability(username, controller.signal);
-        const response = await promise.json();
+        const response = await fetchUsernameAvailability(username, controller.signal);
 
         //오래된 요청이면 무시
         if(usernameController !== controller || input.value.trim() !== username) {
             return;
         }
 
-        handleUsernameResponse(promise, response, field);
+        await handleUsernameResponse(response, field);
     }catch(error) {
         if(error.name === "AbortError") return;
 
@@ -180,22 +190,23 @@ async function fetchUsernameAvailability(username, signal) {
 }
 
 //----------[ ▼ 아이디  사용 가능 여부 API 응답을 처리합니다. ]----------
-function handleUsernameResponse(promise, response, field) {
-    if (promise.ok && response.success === true) {
-        const result = response.data;
-        const type = result.available ? 'success' : 'error';
+async function handleUsernameResponse(response, field) {
+    const {message, data} = await response.json();
 
-        showFieldMessage(field, response.message, type);
+    if (response.ok && data) {
+        const type = data.available ? 'success' : 'error';
 
-        lastUsername = result.available ? lastUsername : null;
+        renderFieldMessage(field, message, type);
 
-        canSignup.id = type === 'success';
+        lastUsername = data.available ? lastUsername : null;
+
+        canSignup.id = data.available;
 
         return;
     }
 
-    if(promise.status === 400 && response.success === false) {
-        showFieldMessage(field, response.message);
+    if(response.status === 400) {
+        renderFieldMessage(field, message);
     }
 }
 
@@ -215,11 +226,11 @@ function validatePasswordField(input) {
     passwordState.valid = message === null;
 
     if(message) {
-        showFieldMessage(field, message);
+        renderFieldMessage(field, message);
         return;
     }
 
-    hideFieldMessage(field);
+    removeFieldMessage(field);
 }
 
 //----------[ ▼ 비밀번호 형식을 검사합니다. ]----------
@@ -263,9 +274,9 @@ function handlePasswordConfirmBlur(event) {
     //비밀번호 일치여부
     const isMatch = validatePasswordConfirm();
     if(isMatch) {
-        showFieldMessage(field, Message.page('passwordMatch'), 'success');
+        renderFieldMessage(field, Message.page('passwordMatch'), 'success');
     }else {
-        showFieldMessage(field, Message.page('passwordMismatch'));
+        renderFieldMessage(field, Message.page('passwordMismatch'));
     }
 }
 
@@ -287,21 +298,24 @@ async function handleSendVerification(button) {
     const message = validateEmail(email.value);
 
     if (message) {
-        showFieldMessage(field, message);
+        renderFieldMessage(field, message);
         return;
     }
 
     //이메일 중복 여부 확인
     const response = await fetchEmailAvailability(email.value);
-    const data = await response.json();
+    const responseBody = await response.json();
+    const availabilityResult = responseBody.data;
 
     //유효성 검사 실패
-    if(response.status === 400 || response.ok && data.available === false) {
-        showFieldMessage(field, data.message);
+    const isInvalidEmail = response.status === 400;
+    const isEmailUnavailable = response.ok && !availabilityResult.available;
+    if(isInvalidEmail || isEmailUnavailable) {
+        renderFieldMessage(field, responseBody.message);
         return;
     }
 
-    await startEmailSending(email, button);
+    await startEmailSending(email);
 }
 
 //----------[ ▼ 이메일을 검사합니다. ]----------
@@ -337,35 +351,40 @@ async function fetchEmailAvailability(email){
 }
 
 //----------[ ▼ 이메일 인증코드 전송을 시작합니다. ]----------
-async function startEmailSending(email, button) {
+async function startEmailSending(email) {
     const field = email.closest('.signup-page__field');
 
     const response = await sendEmailCode(email.value);
-    const data = await response.json();
+    const {message, code} = await response.json();
 
     if(!response.ok) {
-        if(response.status === 422 && data.code === 'LIMIT_EXCEEDED') {
-            email.disabled = true;
-            button.disabled = true;
+        if(response.status === 422 && code === 'LIMIT_EXCEEDED') {
+            setEmailFieldDisabled(true);
+
+            unlockTimerId = setTimeout(() => {
+                setEmailFieldDisabled(false);
+
+                unlockTimerId = null;
+            }, 1000 * 60 * 5);
         }
 
         if(response.status === 500) {
-            showAlert(data.message, field);
+            showAlert(message, field);
 
             return;
         }
 
-        showFieldMessage(field, data.message);
+        renderFieldMessage(field, message);
         return;
     }
 
     //버튼과 입력란 비활성화
-    email.disabled = true;
-    button.disabled = true;
+    setEmailFieldDisabled(true);
 
-    showFieldMessage(field, data.message, 'success');
+    renderEmailCodeForm(field);
+    renderFieldMessage(field, message, 'success');
 
-    showEmailCodeForm();
+    startTimer(600);
 }
 
 //----------[ ▼ 인증코드 전송 API를 호출합니다. ]----------
@@ -386,16 +405,184 @@ async function sendEmailCode(email) {
     );
 }
 
+//----------[ ▼ 인증코드 입력 요소를 표시합니다. ]----------
+function renderEmailCodeForm(parent) {
+    //그룹 생성
+    const group = document.createElement('div');
+    group.className = 'signup-page__code-group';
+
+    //이메일 인증코드 필드 생성
+    const codeInput = createEmailCodeInput();
+
+    //타이머 생성
+    const timer = createTimer();
+
+    //생성한 요소 추가
+    group.appendChild(codeInput);
+    group.appendChild(timer);
+
+    //화면에 추가
+    parent.appendChild(group);
+}
+
+//----------[ ▼ 인증번호 필드를 생성합니다. ]----------
+function createEmailCodeInput() {
+    const input = document.createElement('input');
+
+    input.type = 'text';
+    input.className = 'signup-page__input';
+    input.dataset.element = 'email-code';
+
+    input.placeholder = '인증코드를 입력해주세요.';
+
+    return input;
+}
+
+//----------[ ▼ 타이머를 생성합니다. ]----------
+function createTimer() {
+    const timer = document.createElement('output');
+
+    timer.id = 'timer';
+    timer.className = 'signup-page__timer';
+
+    return timer;
+}
+
+//----------[ ▼ 타이머를 시작합니다. ]----------
+function startTimer(during) {
+    clearInterval(timerId);
+
+    const timer = document.getElementById('timer');
+
+    timerId = setInterval(() => {
+        const minutes = Math.floor(during / 60);
+        const seconds = during % 60;
+
+        timer.textContent =
+            `${String(minutes).padStart(2, '0')}:`
+        + `${String(seconds).padStart(2, '0')}`;
+
+        during--;
+
+        if(during <= 0) {
+            clearInterval(timerId);
+            timerId = null;
+
+            handleTimerExpired();
+        }
+    }, 1000);
+}
+
+//----------[ ▼ 인증번호 타이머 만료를 처리합니다. ]----------
+function handleTimerExpired() {
+    const field = document.querySelector('.signup-page__email-group').parentElement;
+
+    removeVerificationCodeField();
+    renderFieldMessage(field, Message.page("codeExpired"));
+
+    setEmailFieldDisabled(false);
+}
+
+//----------[ ▼ 인증번호 입력란 포커스 아웃 이벤트를 처리합니다. ]----------
+async function handleVerificationCodeBlur(event) {
+    const input = event.target;
+    const code = input.value.trim();
+    const field = input.closest('.signup-page__field');
+
+    //입력값 검증
+    if(!code) {
+        renderFieldMessage(field, Message.page("codeRequired"));
+        return;
+    }
+
+    if(!/^\d{6}$/.test(code)) {
+        renderFieldMessage(field, Message.page("codeFormat"));
+        return;
+    }
+
+    //인증번호 검증 API 호출
+    const email = document.getElementById('email');
+    const response = await validateEmailCode(email.value, code);
+    const data = await response.json();
+
+    //서버 응답 처리
+    if(response.ok) {
+        handleVerificationSuccess(field, data.message);
+        return;
+    }
+
+    if(response.status === 422) {
+        handleVerificationFailure(field, data, email);
+        return;
+    }
+
+    if(response.status === 400) {
+        renderFieldMessage(field, data.message);
+    }
+}
+
+//----------[ ▼ 인증번호 검증 API를 호출합니다. ]----------
+async function validateEmailCode(email, code) {
+    return fetch(
+        '/api/email-verifications/confirmations', {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                email: email,
+                code: code
+            })
+        }
+    );
+}
+
+//----------[ ▼ 이메일 인증 성공을 처리합니다. ]----------
+function handleVerificationSuccess(field, message) {
+    removeVerificationCodeField();
+    renderFieldMessage(field, message, 'success');
+}
+
+//----------[ ▼ 이메일 인증 실패를 처리합니다. ]----------
+function handleVerificationFailure(field, data, email) {
+    const {code, message} = data;
+
+    if(code === 'DATA_EXPIRED') {
+        handleVerificationExpired(email);
+    }
+
+    renderFieldMessage(field, message);
+}
+
+//----------[ ▼ 이메일 인증번호 만료를 처리합니다. ]----------
+function handleVerificationExpired(email) {
+    removeVerificationCodeField();
+
+    email.disabled = false;
+    document.querySelector('[data-action="send-verification"]').disabled = false;
+}
+
+//----------[ ▼ 이메일 인증번호 입력필드 를 제거합니다. ]----------
+function removeVerificationCodeField() {
+    document.querySelector('.signup-page__code-group').remove();
+}
+
+//----------[ ▼ 이메일 입력필드와 전송 버튼 상태를 변경합니다. ]----------
+function setEmailFieldDisabled(disabled) {
+    document.querySelector('#email').disabled = disabled;
+    document.querySelector('[data-action="send-verification"]').disabled = disabled;
+}
+
 //----------[ ▼ 메시지를 보여줍니다. ]----------
-function showFieldMessage(field, text, type="error") {
-    MessageUI.show(field, text, type);
+function renderFieldMessage(field, text, type="error") {
+    MessageUI.render(field, text, type);
 
     setInputState(field, type);
 }
 
 //----------[ ▼ 메시지를 숨깁니다. ]----------
-function hideFieldMessage(field) {
-    MessageUI.hide(field);
+function removeFieldMessage(field) {
+    MessageUI.remove(field);
     clearInputState(field);
 }
 
