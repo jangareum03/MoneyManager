@@ -17,7 +17,10 @@ public enum ErrorCode {
 	/** 요청 오류 **/
 	REQUIRED_VALUE("002", "필수값 누락",  HttpStatus.BAD_REQUEST),
 	INVALID_FORMAT("003", "형식 불일치", HttpStatus.BAD_REQUEST),
-	INVALID_LENGTH("006", "허용길이 초과",  HttpStatus.BAD_REQUEST),;
+	INVALID_LENGTH("006", "허용길이 초과",  HttpStatus.BAD_REQUEST),
+	MISMATCH("007", "불일치", HttpStatus.UNPROCESSABLE_ENTITY),
+	/**데이터 오류*/
+	DATA_EXPIRED("105", "데이터 만료", HttpStatus.GONE);
 
 	private final String code;
 	private final String reason;
