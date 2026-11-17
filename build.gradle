@@ -71,6 +71,7 @@ dependencies {
 
     testImplementation 'org.mockito:mockito-inline'
     testImplementation 'org.jsoup:jsoup:1.17.2'
+    testImplementation 'com.icegreen:greenmail-junit5:1.6.15'
 
     //SHA-256 라이브러리
     implementation 'commons-codec:commons-codec:1.19.0'

@@ -23,4 +23,11 @@ public class ApplicationException extends RuntimeException {
 		this.messageKey = messageKey;
 	}
 
+	public ApplicationException(ErrorCode errorCode, String messageKey, Throwable cause) {
+		super(cause);
+
+		this.errorCode = errorCode;
+		this.messageKey = messageKey;
+	}
+
 }

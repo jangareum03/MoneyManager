@@ -25,8 +25,52 @@ public class RedisRepository {
 		redisTemplate.opsForValue().set(key, value, timeout);
 	}
 
+	public Long increment(String key) {
+		return redisTemplate.opsForValue().increment(key);
+	}
+
+	public void decrement(String key) {
+		redisTemplate.opsForValue().decrement(key);
+	}
+
 	public String getValue(String key) {
-		return redisTemplate.opsForValue().get(key);
+		return getValue(key, String.class);
+	}
+
+	public <T> T getValue(String key, Class<T> type) {
+		String value =  redisTemplate.opsForValue().get(key);
+
+		if(value == null) {
+			return null;
+		}
+
+		if(type == String.class) {
+			return type.cast(value);
+		}
+
+		if(type == Integer.class) {
+			return type.cast(Integer.parseInt(value));
+		}
+
+		if(type == Long.class) {
+			return type.cast(Long.parseLong(value));
+		}
+
+		throw new IllegalArgumentException("지원하지 않은 타입입니다: " + type);
+	}
+
+	public void deleteKey(String key) {
+		if(exists(key)) {
+			redisTemplate.delete(key);
+		}
+	}
+
+	public boolean exists(String key) {
+		return redisTemplate.hasKey(key);
+	}
+
+	public void setExpire(String key, Duration timeout) {
+		redisTemplate.expire(key, timeout);
 	}
 
 }

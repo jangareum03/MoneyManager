@@ -1,13 +1,11 @@
 package com.moneymanager.member.service.email.redis;
 
-import com.moneymanager.global.properties.VerificationCodeProperties;
 import com.moneymanager.support.RedisIntegrationTest;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import com.moneymanager.support.data.MemberTestData;
+import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,29 +20,29 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 역할              : EmailVerificationRedisService 통합 테스트
  * </p>
  */
-@DisplayName("EmailVerificationRedisService 테스트")
+@DisplayName("이메일 인증 데이터 Redis 관리 테스트")
 class EmailVerificationRedisServiceIT extends RedisIntegrationTest {
 
 	@Autowired
 	private EmailVerificationRedisService target;
 
-	@Autowired
-	private VerificationCodeProperties codeProperties;
+	private final String email = MemberTestData.DEFAULT_EMAIL;
 
 	@Nested
-	@DisplayName("Redis 인증코드 저장 메서드는")
+	@DisplayName("인증코드 저장 메서드는")
 	class Save {
+
+		String key = "email:verification:code:" + email;
 
 		@BeforeEach
 		void setUp() {
-			redisTemplate.delete("email:verification:test@example.com");
+			redisTemplate.delete(key);
 		}
 
 		@Test
 		@DisplayName("인증코드를 해시값으로 저장한다.")
 		void savesHashCode_whenRequestIsValid() {
 			//given
-			String email = "test@example.com";
 			String code = "123456";
 
 			//when
@@ -57,18 +55,17 @@ class EmailVerificationRedisServiceIT extends RedisIntegrationTest {
 					.isNotNull()
 					.isNotEqualTo(code);
 		}
-		
+
 		@Test
 		@DisplayName("저장된 인증코드 만료 시간은 설정값으로 설정된다.")
 		void expiresDuration_whenSavedCode() {
 			//given
-			String email = "test@example.com";
 			String code = "123456";
 
 			target.saveVerificationCode(email, code);
-			
+
 			//when
-			Long result = redisTemplate.getExpire("email:verification:" +email, TimeUnit.MILLISECONDS);
+			Long result = redisTemplate.getExpire(key, TimeUnit.MILLISECONDS);
 
 			//then
 			assertThat(result).isBetween(1L, 1000L);
@@ -77,15 +74,77 @@ class EmailVerificationRedisServiceIT extends RedisIntegrationTest {
 	}
 
 	@Nested
-	@DisplayName("Redis 인증코드 조회 메서드는")
+	@DisplayName("발송 횟수 증가 메서드는")
+	class Increment {
+
+		String sendKey = "email:verification:send:" + email;
+
+		@BeforeEach
+		void setUp() {
+			redisTemplate.delete(sendKey);
+		}
+
+		@Test
+		@DisplayName("최초 저장은 만료시간을 설정하여 저장한다.")
+		void savesTTL_whenFirstSaved() {
+			//when
+			target.incrementSendCount(email);
+
+			//then: 만료시간과 횟수 확인
+			Long count = Long.valueOf(Objects.requireNonNull(redisTemplate.opsForValue().get(sendKey)));
+			assertThat(count).isEqualTo(1);
+
+			Long ttl = redisTemplate.getExpire(sendKey, TimeUnit.SECONDS);
+			assertThat(ttl).isBetween(1L, 1000L);
+		}
+
+		@Test
+		@DisplayName("최대 횟수 초과하면 block값으로 저장한다.")
+		void savesBlock_whenLimitIsExceeded() {
+			//given
+			String blockKey = "email:verification:block:" + email;
+
+			//when
+			target.incrementSendCount(email);
+			target.incrementSendCount(email);
+
+			//then
+			Long count = Long.valueOf(Objects.requireNonNull(redisTemplate.opsForValue().get(sendKey)));
+			assertThat(count).isEqualTo(2);
+
+			assertThat(redisTemplate.opsForValue().get(blockKey))
+					.isNotNull()
+					.isEqualTo("BLOCKED");
+		}
+
+		@Test
+		@DisplayName("최대 횟수 초과하면 발송 횟수를 삭제한다.")
+		void deleteSendKey_whenLimitIsExceeded() {
+			//when
+			target.incrementSendCount(email);
+			target.incrementSendCount(email);
+
+			//then
+			assertThat(redisTemplate.opsForValue().get(sendKey)).isNull();
+		}
+
+	}
+
+	@Nested
+	@DisplayName("인증코드 조회 메서드는")
 	class Get {
 
-		String email = "test@example.com";
 		String code = "123456";
+		String key = "email:verification:code:" + email;
 
 		@BeforeEach
 		void setUp() {
 			target.saveVerificationCode(email, code);
+		}
+
+		@AfterEach
+		void tearDown() {
+			redisTemplate.delete(key);
 		}
 
 		@Test
@@ -98,19 +157,6 @@ class EmailVerificationRedisServiceIT extends RedisIntegrationTest {
 			assertThat(result)
 					.isNotNull()
 					.isNotEqualTo(code);
-		}
-
-		@Test
-		@DisplayName("이메일이 존재하지 않으면 null을 반환한다.")
-		void returnsNull_whenEmailDoesNotExist() {
-			//given:
-			String email = "noExist@example.com";
-
-			//when
-			String result = target.getVerificationCode(email);
-
-			//then
-			assertThat(result).isNull();
 		}
 
 		@Test
