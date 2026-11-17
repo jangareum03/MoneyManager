@@ -1,7 +1,8 @@
 package com.moneymanager.member.service.email.redis;
 
+import com.moneymanager.global.properties.VerificationCodeProperties;
+import com.moneymanager.global.util.HmacGenerator;
 import com.moneymanager.member.repository.RedisRepository;
-import com.moneymanager.member.service.email.redis.EmailVerificationRedisService;
 import com.moneymanager.support.data.MemberTestData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -11,8 +12,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 
 
 /**
@@ -28,11 +32,47 @@ import static org.mockito.BDDMockito.given;
 @DisplayName("EmailVerificationRedisService 테스트")
 class EmailVerificationRedisServiceTest {
 
+	private final static String PREFIX_KEY = "email:verification:";
+
+	@Mock
+	private HmacGenerator  hmacGenerator;
+
 	@Mock
 	private RedisRepository redisRepository;
 
+	@Mock
+	private VerificationCodeProperties codeProperties;
+
 	@InjectMocks
 	private EmailVerificationRedisService target;
+
+	@Nested
+	@DisplayName("인증번호 저장 메서드는")
+	class Save {
+		
+		@Test
+		@DisplayName("인증코드를 HMAC 해싱하여 Redis에 저장한다.")
+		void saveCode() {
+			//given
+			String email = MemberTestData.DEFAULT_EMAIL;
+			String code = "123456";
+			String hashCode = "hash-123456";
+
+			given(hmacGenerator.generate(code))
+					.willReturn(hashCode);
+
+			given(codeProperties.getTtl())
+				.willReturn(Duration.ofMinutes(10));
+
+			//when
+			target.saveVerificationCode(email, code);
+			
+			//then
+			verify(hmacGenerator).generate(code);
+			verify(redisRepository).save(PREFIX_KEY+email, hashCode, Duration.ofMinutes(10));
+		}
+		
+	}
 
 	@Nested
 	@DisplayName("인증번호 조회 메서드는")
@@ -45,7 +85,7 @@ class EmailVerificationRedisServiceTest {
 			String email = MemberTestData.DEFAULT_EMAIL;
 			String expectedCode  = "123456";
 
-			given(redisRepository.getValue("email:verification:" +email))
+			given(redisRepository.getValue(PREFIX_KEY +email))
 					.willReturn(expectedCode);
 
 			//when
@@ -61,7 +101,7 @@ class EmailVerificationRedisServiceTest {
 			//given
 			String email = MemberTestData.DEFAULT_EMAIL;
 
-			given(redisRepository.getValue("email:verification:" + email))
+			given(redisRepository.getValue(PREFIX_KEY + email))
 					.willReturn(null);
 
 			//when

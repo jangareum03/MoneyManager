@@ -1,10 +1,13 @@
 package com.moneymanager.member.service.email.redis;
 
 import com.moneymanager.global.annotation.WorkStep;
+import com.moneymanager.global.properties.VerificationCodeProperties;
+import com.moneymanager.global.util.HmacGenerator;
 import com.moneymanager.member.repository.RedisRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+
+import java.time.Duration;
 
 /**
  * <p>
@@ -19,7 +22,18 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class EmailVerificationRedisService {
 
+	private final HmacGenerator hmacGenerator;
 	private final RedisRepository redisRepository;
+	private final VerificationCodeProperties codeProperties;
+
+	@WorkStep("Redis 인증코드 저장")
+	public void saveVerificationCode(String email, String code) {
+		String key = getCodeKey(email);
+		String hashCode = hmacGenerator.generate(code);
+		Duration ttl = codeProperties.getTtl();
+
+		redisRepository.save(key, hashCode, ttl);
+	}
 
 	@WorkStep("Redis 인증코드 조회")
 	public String getVerificationCode(String email) {
