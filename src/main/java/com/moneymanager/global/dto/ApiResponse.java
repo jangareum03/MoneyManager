@@ -1,5 +1,7 @@
 package com.moneymanager.global.dto;
 
+import com.moneymanager.global.enums.ErrorCode;
+
 /**
  * <p>
  * 패키지이름    : com.moneymanager.global.domain.dto.response<br>
@@ -10,17 +12,17 @@ package com.moneymanager.global.dto;
  * </p>
  */
 public record ApiResponse<T>(
-        boolean success,
+        ErrorCode code,
         String message,
         T data
 ) {
 
     public static <T> ApiResponse<T> success(String message, T data) {
-        return new ApiResponse<>(true, message, data);
+        return new ApiResponse<>(null, message, data);
     }
 
-    public static <T> ApiResponse<T> failure(String message, T data) {
-        return new ApiResponse<>(false, message, data);
+    public static <T> ApiResponse<T> failure(ErrorCode code, String message) {
+        return new ApiResponse<>(code, message, null);
     }
 
 }

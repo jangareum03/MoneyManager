@@ -20,7 +20,14 @@ public enum ErrorCode {
 	INVALID_LENGTH("006", "허용길이 초과",  HttpStatus.BAD_REQUEST),
 	MISMATCH("007", "불일치", HttpStatus.UNPROCESSABLE_ENTITY),
 	/**데이터 오류*/
-	DATA_EXPIRED("105", "데이터 만료", HttpStatus.GONE);
+	DATA_EXPIRED("105", "데이터 만료", HttpStatus.GONE),
+	/**정책 오류 */
+	LIMIT_EXCEEDED("402", "제한 초과", HttpStatus.UNPROCESSABLE_ENTITY),
+	/**외부API 오류*/
+	API_ERROR("600", "API 오류", HttpStatus.BAD_GATEWAY),
+	API_REJECTED("605", "API 요청 거부", HttpStatus.UNPROCESSABLE_ENTITY),
+	/**기타 오류*/
+	INTERNAL_SERVER_ERROR("900", "내부서버 오류", HttpStatus.INTERNAL_SERVER_ERROR);
 
 	private final String code;
 	private final String reason;
