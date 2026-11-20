@@ -2,6 +2,7 @@ package com.moneymanager.member.service.application;
 
 import com.moneymanager.global.annotation.WorkLog;
 import com.moneymanager.global.exception.ApplicationException;
+import com.moneymanager.member.domain.dto.request.EmailSendRequest;
 import com.moneymanager.member.service.email.generator.EmailVerificationCodeGenerator;
 import com.moneymanager.member.service.email.redis.EmailVerificationRedisService;
 import com.moneymanager.member.service.email.sender.EmailSender;
@@ -36,7 +37,9 @@ public class MemberEmailService {
 	private final EmailVerificationCodeGenerator codeGenerator;
 
 	@WorkLog("이메일 인증 요청")
-	public void processEmailVerification(String email) {
+	public void processEmailVerification(EmailSendRequest request) {
+		String email = request.email();
+
 		//코드 생성 및 저장
 		String code = codeGenerator.generate();
 		redisService.saveVerificationCode(email, code);

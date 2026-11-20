@@ -1,6 +1,5 @@
 package com.moneymanager.member.controller.api;
 
-
 import com.moneymanager.support.ControllerIntegrationTest;
 import com.moneymanager.support.data.MemberTestData;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * </p>
  */
 @Transactional
-@DisplayName("AccountApiController 테스트")
+@DisplayName("계정 자체 요청 테스트")
 class AccountApiControllerIT extends ControllerIntegrationTest {
 
     private final String BASE_URI = "/api/accounts";
@@ -86,7 +85,6 @@ class AccountApiControllerIT extends ControllerIntegrationTest {
         }
 
     }
-
 
     @Nested
     @DisplayName("이메일 중복 확인 메서드는")

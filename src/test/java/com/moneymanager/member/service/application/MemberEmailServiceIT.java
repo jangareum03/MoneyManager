@@ -3,6 +3,7 @@ package com.moneymanager.member.service.application;
 import com.icegreen.greenmail.util.GreenMail;
 import com.icegreen.greenmail.util.ServerSetupTest;
 import com.moneymanager.global.enums.ErrorCode;
+import com.moneymanager.member.domain.dto.request.EmailSendRequest;
 import com.moneymanager.support.ApplicationExceptionAssert;
 import com.moneymanager.support.data.MemberTestData;
 import org.junit.jupiter.api.*;
@@ -30,8 +31,9 @@ class MemberEmailServiceIT {
 	@Autowired
 	private MemberEmailService target;
 
+	private final EmailSendRequest request = new EmailSendRequest(MemberTestData.DEFAULT_EMAIL);
 	private GreenMail greenMail;
-
+	
 	@Nested
 	@DisplayName("메일 전송 성공 케이스")
 	class SuccessSend {
@@ -60,7 +62,7 @@ class MemberEmailServiceIT {
 			String email = MemberTestData.DEFAULT_EMAIL;
 
 			//when
-			assertThatCode(() -> target.processEmailVerification(email))
+			assertThatCode(() -> target.processEmailVerification(request))
 					.doesNotThrowAnyException();
 		}
 
@@ -91,11 +93,8 @@ class MemberEmailServiceIT {
 		@Test
 		@DisplayName("SMTP 서버 연결 실패하면 예외가 발생한다.")
 		void throwsException_whenSmtpConnectionFails() {
-			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
-
 			//when
-			assertThatCode(() -> target.processEmailVerification(email))
+			assertThatCode(() -> target.processEmailVerification(request))
 					.isInstanceOf(MailSendException.class);
 		}
 
@@ -106,7 +105,7 @@ class MemberEmailServiceIT {
 			String email = MemberTestData.DEFAULT_EMAIL;
 
 			//when
-			Throwable throwable = catchThrowable(() -> target.processEmailVerification(email));
+			Throwable throwable = catchThrowable(() -> target.processEmailVerification(request));
 
 			//then
 			ApplicationExceptionAssert.assertThatApplicationException(throwable)

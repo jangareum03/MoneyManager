@@ -1,5 +1,6 @@
 package com.moneymanager.member.service.application;
 
+import com.moneymanager.member.domain.dto.request.EmailSendRequest;
 import com.moneymanager.member.service.email.generator.EmailVerificationCodeGenerator;
 import com.moneymanager.member.service.email.redis.EmailVerificationRedisService;
 import com.moneymanager.member.service.email.sender.EmailSender;
@@ -39,6 +40,9 @@ import static org.mockito.Mockito.*;
 @DisplayName("회원 이메일 인증 흐름 테스트")
 class MemberEmailServiceTest {
 
+	private final String email = MemberTestData.DEFAULT_EMAIL;
+	private final EmailSendRequest request = new EmailSendRequest(email);
+
 	@Mock
 	private EmailSender emailSender;
 
@@ -66,11 +70,8 @@ class MemberEmailServiceTest {
 		@Test
 		@DisplayName("정상적으로 요청이 처리된다.")
 		void processSuccessfully() {
-			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
-
 			//when
-			assertThatCode(() -> target.processEmailVerification(email))
+			assertThatCode(() -> target.processEmailVerification(request))
 					.doesNotThrowAnyException();
 			
 			//then
@@ -96,7 +97,7 @@ class MemberEmailServiceTest {
 					.incrementSendCount(email);
 			
 			//when
-			assertThatCode(() -> target.processEmailVerification(email))
+			assertThatCode(() -> target.processEmailVerification(request))
 					.isInstanceOf(RedisConnectionException.class);
 			
 			//then
@@ -116,7 +117,7 @@ class MemberEmailServiceTest {
 					.sendVerificationCode(eq(email), anyString());
 
 			//when
-			Throwable throwable = catchThrowable(() -> target.processEmailVerification(email));
+			Throwable throwable = catchThrowable(() -> target.processEmailVerification(request));
 			
 			//then
 			ApplicationExceptionAssert.assertThatApplicationException(throwable)
@@ -143,7 +144,7 @@ class MemberEmailServiceTest {
 					.decrementSendCount(email);
 
 			//when
-			Throwable throwable = catchThrowable(() -> target.processEmailVerification(email));
+			Throwable throwable = catchThrowable(() -> target.processEmailVerification(request));
 
 			//then
 			ApplicationExceptionAssert.assertThatApplicationException(throwable)
