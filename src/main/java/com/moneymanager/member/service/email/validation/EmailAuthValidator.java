@@ -2,6 +2,7 @@ package com.moneymanager.member.service.email.validation;
 
 import com.moneymanager.global.annotation.WorkStep;
 import com.moneymanager.global.exception.ApplicationException;
+import com.moneymanager.global.util.HmacGenerator;
 import com.moneymanager.member.service.email.redis.EmailVerificationRedisService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -24,6 +25,7 @@ public class EmailAuthValidator {
 	private static final String CODE_REGEX = "\\d{6}$";
 
 	private final EmailVerificationRedisService redisService;
+	private final HmacGenerator hmacGenerator;
 
 	public void validateEmailCode(String email, String code) {
 		validateEmailCodeFormat(code);
@@ -49,7 +51,9 @@ public class EmailAuthValidator {
 			throw new ApplicationException(DATA_EXPIRED, "error.member.email.expired");
 		}
 
-		if(!savedCode.equals(code)) {
+		String hashCode = hmacGenerator.generate(code);
+
+		if(!savedCode.equals(hashCode)) {
 			throw new ApplicationException(MISMATCH, "error.member.emailCode.mismatch");
 		}
 	}

@@ -2,6 +2,7 @@ package com.moneymanager.member.controller.api;
 
 import com.moneymanager.global.annotation.ApiController;
 import com.moneymanager.global.dto.ApiResponse;
+import com.moneymanager.member.domain.dto.request.EmailCodeVerificationRequest;
 import com.moneymanager.member.domain.dto.request.EmailSendRequest;
 import com.moneymanager.member.service.application.MemberEmailService;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +32,16 @@ public class EmailVerificationApiController {
 		memberEmailService.processEmailVerification(request);
 
 		return ResponseEntity.ok(
-				ApiResponse.success("success.member.email.send", null)
+				ApiResponse.success("success.member.emailSend", null)
+		);
+	}
+
+	@PostMapping("/confirmations")
+	public ResponseEntity<ApiResponse<Void>> verifyCode(@RequestBody EmailCodeVerificationRequest request) {
+		memberEmailService.verifyEmailCode(request);
+
+		return ResponseEntity.ok(
+				ApiResponse.success("success.member.email", null)
 		);
 	}
 

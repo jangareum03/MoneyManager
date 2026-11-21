@@ -2,10 +2,12 @@ package com.moneymanager.member.service.application;
 
 import com.moneymanager.global.annotation.WorkLog;
 import com.moneymanager.global.exception.ApplicationException;
+import com.moneymanager.member.domain.dto.request.EmailCodeVerificationRequest;
 import com.moneymanager.member.domain.dto.request.EmailSendRequest;
 import com.moneymanager.member.service.email.generator.EmailVerificationCodeGenerator;
 import com.moneymanager.member.service.email.redis.EmailVerificationRedisService;
 import com.moneymanager.member.service.email.sender.EmailSender;
+import com.moneymanager.member.service.email.validation.EmailAuthValidator;
 import com.sun.mail.smtp.SMTPAddressFailedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +36,7 @@ import static com.moneymanager.global.util.PersonalInfoMasker.maskEmail;
 public class MemberEmailService {
 
 	private final EmailSender emailSender;
+	private final EmailAuthValidator authValidator;
 	private final EmailVerificationRedisService redisService;
 	private final EmailVerificationCodeGenerator codeGenerator;
 
@@ -83,6 +86,11 @@ public class MemberEmailService {
 
 			throw new ApplicationException(API_ERROR, "error.member.email.send", e);
 		}
+	}
+
+	@WorkLog("이메일 인증번호 검증 요청")
+	public void verifyEmailCode(EmailCodeVerificationRequest request) {
+		authValidator.validateEmailCode(request.email(), request.code());
 	}
 
 }

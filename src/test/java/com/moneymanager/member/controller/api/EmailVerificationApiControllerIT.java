@@ -1,16 +1,15 @@
 package com.moneymanager.member.controller.api;
 
+
 import com.icegreen.greenmail.configuration.GreenMailConfiguration;
 import com.icegreen.greenmail.junit5.GreenMailExtension;
 import com.icegreen.greenmail.util.GreenMailUtil;
 import com.icegreen.greenmail.util.ServerSetupTest;
+import com.moneymanager.member.domain.dto.request.EmailCodeVerificationRequest;
 import com.moneymanager.member.domain.dto.request.EmailSendRequest;
 import com.moneymanager.support.ControllerIntegrationTest;
 import com.moneymanager.support.data.MemberTestData;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -62,7 +61,7 @@ class EmailVerificationApiControllerIT extends ControllerIntegrationTest {
 	}
 
 	@Nested
-	@DisplayName("이메일 인증번호 전송 메서드는")
+	@DisplayName("이메일 인증번호 전송 요청은")
 	class EmailVerification {
 
 		final String URI = BASE_URI;
@@ -151,4 +150,82 @@ class EmailVerificationApiControllerIT extends ControllerIntegrationTest {
 
 	}
 
+	@Nested
+	@DisplayName("이메ㅐ일 인증번호 검증 요청은")
+	class EmailCodeVerification {
+
+		final String URI = BASE_URI + "/confirmations";
+
+		final String email = MemberTestData.DEFAULT_EMAIL;
+		String verificationCode;
+
+		@BeforeEach
+		void setUp() throws Exception {
+			greenMail.purgeEmailFromAllMailboxes();
+
+			EmailSendRequest request = new EmailSendRequest(email);
+
+			//이메일 인증 요청 API 호출
+			requestEmailVerification(request);
+
+			verificationCode = extractVerificationCode();
+		}
+		
+		@Test
+		@DisplayName("인증코드가 일치하면 검증에 성공한다.")
+		void success_whenEmailCodeIsMatches() throws Exception {
+			//given
+			EmailCodeVerificationRequest request = new EmailCodeVerificationRequest(email, verificationCode);
+			
+			//when & then
+			mockMvc.perform(
+					post(URI)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(request))
+			)
+					.andExpect(status().isOk());
+		}
+		
+		@Test
+		@DisplayName("인증코드가 불일치하면 검증에 실패한다.")
+		void fail_whenEmailCodeDostNotMatch() throws Exception {
+			//given
+			EmailCodeVerificationRequest request = new EmailCodeVerificationRequest(email, "009999");
+			
+			//when
+			mockMvc.perform(
+					post(URI)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(request))
+			)
+					.andExpect(status().isUnprocessableEntity());
+		}
+
+		private void requestEmailVerification(EmailSendRequest request) throws Exception {
+			mockMvc.perform(
+					post("/api/email-verifications")
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(request))
+			)
+					.andExpect(status().isOk());
+		}
+
+		private String extractVerificationCode() throws Exception {
+			MimeMessage[] receivedMessages = greenMail.getReceivedMessages();
+
+			MimeMessage message = receivedMessages[receivedMessages.length - 1];
+
+			String context = (String) message.getContent();
+
+			Matcher match = Pattern.compile("<div[^>]*>\\s*(\\d{6})\\s*</div>")
+					.matcher(context);
+
+			if(!match.find()) {
+				throw new IllegalStateException("인증코드가 없습니다.");
+			}
+
+			return match.group(1);
+		}
+
+	}
 }
