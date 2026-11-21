@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 
 import static com.moneymanager.global.enums.ErrorCode.INTERNAL_SERVER_ERROR;
+import static com.moneymanager.global.util.PersonalInfoMasker.maskEmail;
 
 /**
  * <p>
@@ -49,7 +50,7 @@ public class EmailVerificationRedisService {
 		Integer max =  redisVerificationProperties.getLimit().getMax();
 
 		if(isBlocked(email)) {
-			log.warn("이메일 발송 차단 - email={}, reason={}", email, "발송 횟수 초과");
+			log.warn("이메일 발송 차단 - email={}, reason={}", maskEmail(email),  "발송 횟수 초과");
 
 			throw new ApplicationException(ErrorCode.LIMIT_EXCEEDED, "error.member.email.exceed");
 		}
@@ -57,7 +58,7 @@ public class EmailVerificationRedisService {
 		//발송 횟수 증가
 		Long count = redisRepository.increment(key);
 		if(count == null) {
-			log.error("이메일 발송 횟수 증가 실패 - email={}", email);
+			log.error("이메일 발송 횟수 증가 실패 - email={}", maskEmail(email));
 
 			throw new ApplicationException(INTERNAL_SERVER_ERROR, "error.member.email.send");
 		}
@@ -69,7 +70,7 @@ public class EmailVerificationRedisService {
 
 		//최대 인증시도 초과한 경우
 		if(count.equals(max.longValue())) {
-			log.warn("이메일 발송 제한 도달 - email={}, count={}, max={}", email, count, max);
+			log.warn("이메일 발송 제한 도달 - email={}, count={}, max={}", maskEmail(email), count, max);
 
 			blockEmailSending(email);
 		}

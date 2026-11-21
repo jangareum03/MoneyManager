@@ -17,6 +17,7 @@ import java.util.Map;
 
 import static com.moneymanager.global.enums.ErrorCode.API_ERROR;
 import static com.moneymanager.global.enums.ErrorCode.API_REJECTED;
+import static com.moneymanager.global.util.PersonalInfoMasker.maskEmail;
 
 /**
  * <p>
@@ -54,7 +55,7 @@ public class MemberEmailService {
 			try{
 				redisService.decrementSendCount(email);
 			}catch (Exception ex){
-				log.error("이메일 발송 횟수 차감 실패, result: failure, cause: {}", ex.getMessage());
+				log.error("이메일 발송 횟수 차감 실패 - email={}, reason={}", maskEmail(email), ex.getMessage());
 
 				e.addSuppressed(ex);
 			}
