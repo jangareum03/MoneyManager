@@ -502,16 +502,149 @@ test.describe('이메일 중복 확인 테스트', () => {
         await expect(message).toHaveClass(/message--error/);
     });
 
-    test('사용 가능한 이메일을 입력하고 전송 버튼을 클릭하면 버튼과 입력란이 비활성화가 된다.', async ({ page }) => {
+});
+
+test.describe('이메일 전송 테스트', () => {
+
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/signup');
+
+        await page.route('**/api/accounts/email-availability', async route => {
+            await route.fulfill({
+                status: 200,
+                contentType : 'application/json',
+                body: JSON.stringify({
+                    code: null,
+                    message: null,
+                    data: {
+                        "available" : true
+                    }
+                })
+            });
+        });
+    });
+
+    test('전송에 성공하면 성공 메시지와 함께 인징코드 입력필드가 표시된다.', async ({ page }) => {
+        //given
+        await page.route('**/api/email-verifications', async route => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    message: "입력하신 이메일로 인증번호를 전송했습니다. 이메일을 확인해주세요."
+                })
+            });
+        });
+
         const email = page.getByLabel('이메일', {exact: true});
         const button = page.getByRole('button', {name: '전송'});
 
-        await email.fill('hong123@example.com');
+        await email.fill('test123@example.com');
         await button.click();
 
-        //비활성화
+        //요소 비활성화
         await expect(button).toBeDisabled();
         await expect(email).toBeDisabled();
+
+        //문구 확인
+        const message = page.getByText('입력하신 이메일로 인증번호를 전송했습니다. 이메일을 확인해주세요.');
+
+        await expect(message).toBeVisible();
+        await expect(message).toHaveClass(/message--success/);
+
+        //인증코드 입력필드 확인
+        await expect(page.getByPlaceholder('인증코드')).toBeVisible();
+    });
+
+    test('발송 불가한 이메일을 입력하면 실패 메시지가 표시된다.', async ({ page }) => {
+       //given
+        const message = '입력하신 이메일로 인증번호를 전송할 수 없습니다. 다른 이메일로 진행해주세요.';
+
+        await page.route('**/api/email-verifications', async route => {
+            await route.fulfill({
+                status: 422,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    message: message,
+                    code: 'API_REJECTED'
+                })
+            });
+        });
+
+        //when
+        const email = page.getByLabel('이메일', {exact: true});
+        const button = page.getByRole('button', {name: '전송'});
+
+        await email.fill('test123@example.com');
+        await button.click();
+
+        //then
+        await expect(page.getByText(message)).toBeVisible();
+        await expect(page.getByText(message)).toHaveClass(/message--error/);
+    });
+
+    test('이메일 전송 최대 횟수 초과 상태에서 전송 버튼 클릭하면 이메일을 입력할 수 없다.', async ({ page }) => {
+        //given
+        const message = '인증번호 발송 횟수를 초과했습니다. 5분 후 다시 시도해주세요.';
+
+        await page.route('**/api/email-verifications', async route => {
+            await route.fulfill({
+                status: 422,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    message: message,
+                    code: 'LIMIT_EXCEEDED'
+                })
+            });
+        });
+
+        //when
+        const email = page.getByLabel('이메일', {exact: true});
+        const button = page.getByRole('button', {name: '전송'});
+
+        await email.fill('test123@example.com');
+        await button.click();
+
+        //then
+        await expect(page.getByText(message)).toBeVisible();
+        await expect(page.getByText(message)).toHaveClass(/message--error/);
+
+        //이메일 입력필드 및 버튼 비활성화
+        await expect(email).toBeDisabled();
+        await expect(button).toBeDisabled();
+    });
+
+    test('이메일 발송 실패하면 알럿 표시 후 이메일 입력필드에 포커스 된다.', async ({ page }) => {
+        //given
+        const message = '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+
+        await page.route('**/api/email-verifications', async route => {
+            await route.fulfill({
+                status: 500,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    message: message,
+                    code: 'API_ERROR'
+                })
+            });
+        });
+
+        //when
+        const email = page.getByLabel('이메일', {exact: true});
+        const button = page.getByRole('button', {name: '전송'});
+
+        await email.fill('test123@example.com');
+        await button.click();
+
+        //then
+        page.once('dialog', async dialog => {
+            expect(dialog.message()).toBe(message);
+
+            await dialog.accept();
+        });
+
+        await expect(email).toHaveClass(/signup-page__input--error/);
+        await expect(page.getByText(message)).toBeHidden();
     });
 
 });
