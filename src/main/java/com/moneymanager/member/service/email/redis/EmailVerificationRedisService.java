@@ -99,6 +99,15 @@ public class EmailVerificationRedisService {
 		return redisRepository.getValue(getCodeKey(email));
 	}
 
+	@WorkStep("인증코드 삭제")
+	public void deleteCodeKey(String email) {
+		boolean deleted = redisRepository.delete(getCodeKey(email));
+
+		if(!deleted) {
+			log.debug("Redis 키 삭제 대상 없음 - key={}", maskEmail(email));
+		}
+	}
+
 	private String getCodeKey(String email) {
 		return "email:verification:code:" + email;
 	}

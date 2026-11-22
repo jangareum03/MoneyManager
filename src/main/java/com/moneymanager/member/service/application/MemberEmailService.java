@@ -90,7 +90,11 @@ public class MemberEmailService {
 
 	@WorkLog("이메일 인증번호 검증 요청")
 	public void verifyEmailCode(EmailCodeVerificationRequest request) {
+		//인증번호 일치 확인
 		authValidator.validateEmailCode(request.email(), request.code());
+
+		//인증번호 삭제
+		redisService.deleteCodeKey(request.email());
 	}
 
 }

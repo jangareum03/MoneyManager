@@ -59,10 +59,8 @@ public class RedisRepository {
 		throw new IllegalArgumentException("지원하지 않은 타입입니다: " + type);
 	}
 
-	public void deleteKey(String key) {
-		if(exists(key)) {
-			redisTemplate.delete(key);
-		}
+	public boolean delete(String key) {
+		return redisTemplate.delete(key);
 	}
 
 	public boolean exists(String key) {

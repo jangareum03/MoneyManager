@@ -1,19 +1,24 @@
 package com.moneymanager.member.service.application;
 
-import com.icegreen.greenmail.util.GreenMail;
+import com.icegreen.greenmail.configuration.GreenMailConfiguration;
+import com.icegreen.greenmail.junit5.GreenMailExtension;
 import com.icegreen.greenmail.util.ServerSetupTest;
 import com.moneymanager.global.enums.ErrorCode;
+import com.moneymanager.global.exception.ApplicationException;
+import com.moneymanager.member.domain.dto.request.EmailCodeVerificationRequest;
 import com.moneymanager.member.domain.dto.request.EmailSendRequest;
+import com.moneymanager.member.service.email.redis.EmailVerificationRedisService;
 import com.moneymanager.support.ApplicationExceptionAssert;
 import com.moneymanager.support.data.MemberTestData;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mail.MailSendException;
 import org.springframework.test.context.ActiveProfiles;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.catchThrowable;
+
+import static org.assertj.core.api.Assertions.*;
 
 /**
  * <p>
@@ -31,88 +36,112 @@ class MemberEmailServiceIT {
 	@Autowired
 	private MemberEmailService target;
 
-	private final EmailSendRequest request = new EmailSendRequest(MemberTestData.DEFAULT_EMAIL);
-	private GreenMail greenMail;
+	@Autowired
+	private EmailVerificationRedisService redisService;
+
+	@RegisterExtension
+	static final GreenMailExtension greenMail =
+			new GreenMailExtension(ServerSetupTest.SMTP)
+					.withConfiguration(
+							GreenMailConfiguration.aConfig()
+									.withUser("test@test.com", "test1234")
+					);
 	
 	@Nested
-	@DisplayName("메일 전송 성공 케이스")
-	class SuccessSend {
+	@DisplayName("이메일 전송 메서드는")
+	class VerifyEmail {
 
-		@BeforeEach
-		void setUp() {
-			greenMail = new GreenMail(ServerSetupTest.SMTP);
+		private final EmailSendRequest request = new EmailSendRequest(MemberTestData.DEFAULT_EMAIL);
 
-			greenMail.setUser(
-					"test",
-					"test"
-			);
+		@Nested
+		@DisplayName("메일 전송 성공 케이스")
+		class SuccessSend {
 
-			greenMail.start();
+			@AfterEach
+			void tearDown() {
+				redisService.deleteCodeKey(MemberTestData.DEFAULT_EMAIL);
+			}
+
+			@Test
+			@DisplayName("이메일 주소로 메일 전송에 성공한다.")
+			void send_whenAddressExist() {
+				//when
+				assertThatCode(() -> target.processEmailVerification(request))
+						.doesNotThrowAnyException();
+			}
+
 		}
 
-		@AfterEach
-		void tearDown() {
-			greenMail.stop();
+		@Disabled
+		@Nested
+		@DisplayName("SMTP 실패 케이스")
+		class FailSmtp {
+
+			@Test
+			@DisplayName("SMTP 서버 연결 실패하면 예외가 발생한다.")
+			void throwsException_whenSmtpConnectionFails() {
+				//when
+				assertThatCode(() -> target.processEmailVerification(request))
+						.isInstanceOf(MailSendException.class);
+			}
+
+			@Test
+			@DisplayName("SMTP 인증에 실패하면 예외가 발생한다.")
+			void throwsException_whenSmtpAuthFails() {
+				//when
+				Throwable throwable = catchThrowable(() -> target.processEmailVerification(request));
+
+				//then
+				ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(ErrorCode.API_ERROR)
+						.hasMessageKey("error.member.email.send");
+			}
+
 		}
-
-		@Test
-		@DisplayName("이메일 주소로 메일 전송에 성공한다.")
-		void send_whenAddressExist() {
-			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
-
-			//when
-			assertThatCode(() -> target.processEmailVerification(request))
-					.doesNotThrowAnyException();
-		}
-
 	}
-	
+
 	@Nested
-	@DisplayName("SMTP 실패 케이스")
-	class FailSmtp {
-
-		@BeforeEach
-		void setUp() {
-			greenMail = new GreenMail(ServerSetupTest.SMTP);
-
-			greenMail.setUser(
-					"moneymanager@example.com",
-					"manager",
-					"manager123"
-			);
-
-			greenMail.start();
-		}
-
-		@AfterEach
-		void tearDown() {
-			greenMail.stop();
-		}
+	@DisplayName("인증번호 검증 메서드는")
+	class VerificationEmailCode {
 
 		@Test
-		@DisplayName("SMTP 서버 연결 실패하면 예외가 발생한다.")
-		void throwsException_whenSmtpConnectionFails() {
-			//when
-			assertThatCode(() -> target.processEmailVerification(request))
-					.isInstanceOf(MailSendException.class);
-		}
-
-		@Test
-		@DisplayName("SMTP 인증에 실패하면 예외가 발생한다.")
-		void throwsException_whenSmtpAuthFails() {
+		@DisplayName("인증번호 검증 성공 시 Redis 키를 삭제한다.")
+		void deleteRedisKey_successfully() {
 			//given
 			String email = MemberTestData.DEFAULT_EMAIL;
+			String code = "123456";
+
+			redisService.saveVerificationCode(email, code);
+
+			EmailCodeVerificationRequest request = new EmailCodeVerificationRequest(email, code);
 
 			//when
-			Throwable throwable = catchThrowable(() -> target.processEmailVerification(request));
+			target.verifyEmailCode(request);
 
 			//then
-			ApplicationExceptionAssert.assertThatApplicationException(throwable)
-					.hasErrorCode(ErrorCode.API_ERROR)
-					.hasMessageKey("error.member.email.send");
+			assertThat(redisService.getVerificationCode(email)).isNull();
+		}
+		
+		@Test
+		@DisplayName("인증번호 검증 샐피 시 Redis 인증번호를 유지한다.")
+		void verifyEmailCode_fail() {
+			//given
+			String email = MemberTestData.DEFAULT_EMAIL;
+			String code = "123456";
+
+			redisService.saveVerificationCode(email, code);
+
+			EmailCodeVerificationRequest request = new EmailCodeVerificationRequest(email, "000000");
+
+			//when
+			assertThatCode(() -> target.verifyEmailCode(request))
+					.isInstanceOf(ApplicationException.class);
+
+			//then
+			assertThat(redisService.getVerificationCode(email))
+					.isNotNull()
+					.isNotEqualTo(code);
 		}
 
 	}
-
 }

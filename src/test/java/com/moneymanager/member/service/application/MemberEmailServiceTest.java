@@ -1,9 +1,12 @@
 package com.moneymanager.member.service.application;
 
+import com.moneymanager.global.exception.ApplicationException;
+import com.moneymanager.member.domain.dto.request.EmailCodeVerificationRequest;
 import com.moneymanager.member.domain.dto.request.EmailSendRequest;
 import com.moneymanager.member.service.email.generator.EmailVerificationCodeGenerator;
 import com.moneymanager.member.service.email.redis.EmailVerificationRedisService;
 import com.moneymanager.member.service.email.sender.EmailSender;
+import com.moneymanager.member.service.email.validation.EmailAuthValidator;
 import com.moneymanager.support.ApplicationExceptionAssert;
 import com.moneymanager.support.data.MemberTestData;
 import io.lettuce.core.RedisConnectionException;
@@ -19,8 +22,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mail.MailSendException;
 
 import static com.moneymanager.global.enums.ErrorCode.API_ERROR;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.catchThrowable;
+import static com.moneymanager.global.enums.ErrorCode.MISMATCH;
+import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -47,6 +50,9 @@ class MemberEmailServiceTest {
 	private EmailSender emailSender;
 
 	@Mock
+	private EmailAuthValidator authValidator;
+
+	@Mock
 	private EmailVerificationRedisService redisService;
 
 	@Mock
@@ -57,7 +63,7 @@ class MemberEmailServiceTest {
 
 	@Nested
 	@DisplayName("이메일 인증 요청 메서드는")
-	class Verification {
+	class VerificationEmail {
 
 		String code = "123456";
 
@@ -154,4 +160,45 @@ class MemberEmailServiceTest {
 		
 	}
 
+	@Nested
+	@DisplayName("이메일 인증번호 검증 메서드는")
+	class VerificationEmailCode {
+		
+		@Test
+		@DisplayName("인증번호가 일치하지 않으면 Redis에서 키 삭제를 실행하지 않는다.")
+		void doesNotDelete_whenCodeDoesNotMatch() {
+			//given
+			EmailCodeVerificationRequest request = new EmailCodeVerificationRequest(MemberTestData.DEFAULT_EMAIL, "123456");
+
+			willThrow(
+				new ApplicationException(MISMATCH, "error.member.emailCode.mismatch")
+			).given(authValidator)
+					.validateEmailCode(request.email(), request.code());
+
+			//when
+			assertThatCode(() -> target.verifyEmailCode(request))
+					.isInstanceOf(ApplicationException.class);
+			
+			//then
+			verify(authValidator).validateEmailCode(request.email(), request.code());
+			verify(redisService, never()).deleteCodeKey(request.email());
+		}
+
+		@Test
+		@DisplayName("인증번호가 일치하면 Redis에서 키 삭제를 실행한다.")
+		void deleteKey_whenCodeMatches() {
+			//given
+			EmailCodeVerificationRequest request = new EmailCodeVerificationRequest(MemberTestData.DEFAULT_EMAIL, "123456");
+
+			//when
+			assertThatCode(() -> target.verifyEmailCode(request))
+					.doesNotThrowAnyException();
+
+			//then
+			verify(authValidator).validateEmailCode(request.email(), request.code());
+			verify(redisService).deleteCodeKey(request.email());
+		}
+		
+	}
+	
 }
