@@ -182,6 +182,23 @@ button {
 .signup-page__email-group > input {
   flex: 1;
 }
+.signup-page__code-group {
+  position: relative;
+  width: 100%;
+}
+.signup-page__code-group .signup-page__input {
+  width: 100%;
+  padding-right: 60px;
+}
+.signup-page__timer {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  font-weight: 600;
+  color: #D2180D;
+  pointer-events: none;
+}
 .signup-page__gender-group {
   display: flex;
   justify-content: space-around;

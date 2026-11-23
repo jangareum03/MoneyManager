@@ -524,7 +524,7 @@ test.describe('이메일 전송 테스트', () => {
         });
     });
 
-    test('전송에 성공하면 성공 메시지와 함께 인징코드 입력필드가 표시된다.', async ({ page }) => {
+    test.only('전송에 성공하면 성공 메시지와 함께 인징코드 입력필드가 표시된다.', async ({ page }) => {
         //given
         await page.route('**/api/email-verifications', async route => {
             await route.fulfill({
@@ -553,7 +553,16 @@ test.describe('이메일 전송 테스트', () => {
         await expect(message).toHaveClass(/message--success/);
 
         //인증코드 입력필드 확인
-        await expect(page.getByPlaceholder('인증코드')).toBeVisible();
+        const codeInput = page.getByPlaceholder('인증코드를 입력해주세요.');
+
+        await expect(codeInput).toBeVisible();
+        await expect(codeInput).toHaveClass(/signup-page__input/);
+
+        //타이머 확인
+        const timer = page.locator('#timer');
+
+        await expect(timer).toBeVisible();
+        await expect(timer).toHaveClass(/signup-page__timer/);
     });
 
     test('발송 불가한 이메일을 입력하면 실패 메시지가 표시된다.', async ({ page }) => {

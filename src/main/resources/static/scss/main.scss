@@ -148,6 +148,26 @@ button {
         }
     }
 
+    &__code-group {
+        position: relative;
+        width: 100%;
+
+        .signup-page__input {
+            width: 100%;
+            padding-right: 60px;
+        }
+    }
+
+    &__timer {
+        position: absolute;
+        top: 50%;
+        right: 12px;
+        transform: translateY(-50%);
+        font-weight: 600;
+        color: #D2180D;
+        pointer-events: none;
+    }
+
     &__gender {
         &-group {
             display: flex;
