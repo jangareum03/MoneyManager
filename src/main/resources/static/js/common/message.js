@@ -14,8 +14,8 @@ window.MessageUI = {
         return message;
     },
 
-    show(parent, text, type="error") {
-        this.hide(parent);
+    render(parent, text, type="error") {
+        this.remove(parent);
 
         const message = this.create(text, type);
         parent.appendChild(message);
@@ -23,7 +23,7 @@ window.MessageUI = {
         return message;
     },
 
-    hide(parent) {
+    remove(parent) {
         parent.querySelectorAll(".message").forEach(
            message => message.remove()
         );
