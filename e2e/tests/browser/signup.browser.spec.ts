@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
 
+test.beforeEach(async ({page}) => {
+    await page.goto('/signup');
+})
+
 test.describe('회원가입 랜더링 테스트', () => {
 
     const fields = [
@@ -34,10 +38,6 @@ test.describe('회원가입 랜더링 테스트', () => {
             type: 'email'
         }
     ];
-
-    test.beforeEach(async ({page}) => {
-        await page.goto('/signup');
-    })
 
     test('화면에 제목이 표시된다.', async ({page}) => {
         await expect(
@@ -524,7 +524,7 @@ test.describe('이메일 전송 테스트', () => {
         });
     });
 
-    test.only('전송에 성공하면 성공 메시지와 함께 인징코드 입력필드가 표시된다.', async ({ page }) => {
+    test('전송에 성공하면 성공 메시지와 함께 인증코드 입력필드가 표시된다.', async ({ page }) => {
         //given
         await page.route('**/api/email-verifications', async route => {
             await route.fulfill({
@@ -655,5 +655,75 @@ test.describe('이메일 전송 테스트', () => {
         await expect(email).toHaveClass(/signup-page__input--error/);
         await expect(page.getByText(message)).toBeHidden();
     });
+
+});
+
+test.describe('이메일 인증번호 검증 테스트', () => {
+
+    test.beforeEach(async ({ page }) => {
+        //이메일 중복 검사
+        await page.route('**/api/accounts/email-availability', async route => {
+            await route.fulfill({
+                status: 200,
+                contentType : 'application/json',
+                body: JSON.stringify({
+                    code: null,
+                    message: null,
+                    data: {
+                        "available" : true
+                    }
+                })
+            });
+        });
+
+        //이메일 전송
+        await page.route('**/api/email-verifications', async route => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    message: "입력하신 이메일로 인증번호를 전송했습니다. 이메일을 확인해주세요."
+                })
+            });
+        });
+
+        const email = page.getByLabel('이메일', {exact: true});
+        const button = page.getByRole('button', {name: '전송'});
+
+        await email.fill('test123@example.com');
+        await button.click();
+    });
+
+    test('인증번호 미입력하고 포커스 아웃하면 오류 메시지가 표시된다.', async ({ page }) => {
+        const code = page.locator('.signup-page__code-group .signup-page__input');
+        const message = page.getByText('인증코드를 확인해주세요.');
+
+        await code.fill('');
+        await code.blur();
+
+        await expect(message).toBeVisible();
+        await expect(message).toHaveClass(/message--error/);
+    });
+
+    const codes = [
+        ['소문자 영어 + 숫자 조합', 'a1b2c3'],
+        ['대문자 영어 + 숫자 조합', '124ABC'],
+        ['특수문자 + 숫자 조합', '123$#6'],
+        ['숫자 1자리', '1'],
+        ['숫자 5자리', '12345'],
+        ['숫자 7자리', '1234567']
+    ];
+    for(const [type, value] of codes) {
+        test(`인증번호를 ${type} 입력하고 포커스 아웃하면 오류 메시지가 표시된다.`, async ({ page }) => {
+            const code = page.locator('.signup-page__code-group .signup-page__input');
+            const message = page.getByText('인증코드는 6자리 숫자여야 합니다.');
+
+            await code.fill(value);
+            await code.blur();
+
+            await expect(message).toBeVisible();
+            await expect(message).toHaveClass(/message--error/);
+        });
+    }
 
 });
