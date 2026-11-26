@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({page}) => {
+    await page.clock.install();
+
     await page.goto('/signup');
 })
 
@@ -507,8 +509,6 @@ test.describe('이메일 중복 확인 테스트', () => {
 test.describe('이메일 전송 테스트', () => {
 
     test.beforeEach(async ({ page }) => {
-        await page.goto('/signup');
-
         await page.route('**/api/accounts/email-availability', async route => {
             await route.fulfill({
                 status: 200,
@@ -563,6 +563,41 @@ test.describe('이메일 전송 테스트', () => {
 
         await expect(timer).toBeVisible();
         await expect(timer).toHaveClass(/signup-page__timer/);
+
+        await expect(timer).toHaveText(/^\d{2}:\d{2}$/);
+        await expect(timer).toHaveText('10:00');
+        await expect(timer).toHaveText('09:59', {timeout: 1000});
+    });
+
+    test.only('이메일 인증시간이 만료되면 인증번호 입력필드와 타이머가 제거된다.', async ({ page }) => {
+        await page.route('**/api/email-verifications', async route => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    message: "입력하신 이메일로 인증번호를 전송했습니다. 이메일을 확인해주세요."
+                })
+            });
+        });
+
+        const email = page.getByLabel('이메일', {exact: true});
+        const button = page.getByRole('button', {name: '전송'});
+
+        await email.fill('test123@example.com');
+        await button.click();
+
+        const timer = page.locator('#timer');
+        await expect(timer).toBeVisible();
+
+        //타이머 시작
+        await page.clock.pauseAt(new Date());
+
+        await page.clock.runFor('10:01');
+
+        await expect(timer).toHaveCount(0);
+        await expect(page.locator('.signup-page__code-group')).toHaveCount(0);
+
+        await expect(page.getByText('인증시간이 만료되었습니다. 인증코드를 다시 요청해주세요.')).toBeVisible();
     });
 
     test('발송 불가한 이메일을 입력하면 실패 메시지가 표시된다.', async ({ page }) => {
@@ -694,6 +729,60 @@ test.describe('이메일 인증번호 검증 테스트', () => {
         await button.click();
     });
 
+    test('인증번호를 일치하게 입력하고 포커스 아웃하면 성공 메시지가 표시된다.', async ({ page }) => {
+        //인증번호 검증 api
+        const message = '이메일 인증이 완료되었습니다.';
+
+        await page.route('**/api/email-verifications/confirmations', async route => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    message: message
+                })
+            });
+        });
+
+        const code = page.locator('.signup-page__code-group .signup-page__input');
+
+        await code.fill('123456');
+        await code.blur();
+
+        //메시지 확인
+        await expect(page.getByText(message)).toBeVisible();
+        await expect(page.getByText(message)).toHaveClass(/message--success/);
+
+        await expect(page.locator('.signup-page__input--error')).toHaveCount(0);
+
+        await expect(page.locator('.signup-page__input--success')).toHaveCount(1);
+        await expect(page.locator('.message')).toHaveCount(1);
+    });
+
+    test('인증번호를 일치하게 입력하고 포커스 아웃하면 인증번호 입력필드와 타이머가 제거된다.', async ({ page }) => {
+        //인증번호 검증 api
+        const message = '이메일 인증이 완료되었습니다.';
+
+        await page.route('**/api/email-verifications/confirmations', async route => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    message: message
+                })
+            });
+        });
+
+        const code = page.locator('.signup-page__code-group .signup-page__input');
+
+        await code.fill('123456');
+        await code.blur();
+
+        await expect(page.locator('.signup-page__code-group')).toBeHidden();
+        await expect(page.locator('.signup-page__code-group')).toHaveCount(0);
+
+        await expect(page.locator('#timer')).toHaveCount(0);
+    });
+
     test('인증번호 미입력하고 포커스 아웃하면 오류 메시지가 표시된다.', async ({ page }) => {
         const code = page.locator('.signup-page__code-group .signup-page__input');
         const message = page.getByText('인증코드를 확인해주세요.');
@@ -725,5 +814,127 @@ test.describe('이메일 인증번호 검증 테스트', () => {
             await expect(message).toHaveClass(/message--error/);
         });
     }
+
+    test('인증번호를 불일치하게 입력하고 포커스 아웃하면 실패 메시지가 표시된다.', async ({ page }) => {
+        //인증번호 검증 api
+        const message = '인증코드가 일치하지 않습니다. 다시 확인해주세요.';
+
+        await page.route('**/api/email-verifications/confirmations', async route => {
+            await route.fulfill({
+                status: 422,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    message: message,
+                    code: 'MISMATCH'
+                })
+            });
+        });
+
+        const code = page.locator('.signup-page__code-group .signup-page__input');
+
+        await code.fill('123456');
+        await code.blur();
+
+        await expect(page.getByText(message)).toBeVisible();
+        await expect(page.getByText(message)).toHaveClass(/message--error/);
+    });
+
+    test('인증번호를 만료된 번호로 입력하고 포커스 아웃하면 실패 메시지가 표시된다.', async ({ page }) => {
+        //인증번호 검증 api
+        const message = '인증시간이 만료되었습니다. 인증코드를 다시 요청해주세요.';
+
+        await page.route('**/api/email-verifications/confirmations', async route => {
+            await route.fulfill({
+                status: 422,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    message: message,
+                    code: 'DATA_EXPIRED'
+                })
+            });
+        });
+
+        const code = page.locator('.signup-page__code-group .signup-page__input');
+
+        await code.fill('123456');
+        await code.blur();
+
+        await expect(page.getByText(message)).toBeVisible();
+        await expect(page.getByText(message)).toHaveClass(/message--error/);
+    });
+
+    test('인증번호를 만료된 번호로 입력하고 포커스 아웃하면 인증번호 입력필드가 제거된다.', async ({ page }) => {
+        //인증번호 검증 api
+        const message = '인증시간이 만료되었습니다. 인증코드를 다시 요청해주세요.';
+
+        await page.route('**/api/email-verifications/confirmations', async route => {
+            await route.fulfill({
+                status: 422,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    message: message,
+                    code: 'DATA_EXPIRED'
+                })
+            });
+        });
+
+        const code = page.locator('.signup-page__code-group .signup-page__input');
+
+        await code.fill('123456');
+        await code.blur();
+
+        await expect(page.locator('.signup-page__code-group')).toHaveCount(0);
+    });
+
+    test('인증번호를 만료된 번호로 입력하고 포커스 아웃하면 이메일 입력필드와 전송버튼이 활성화된다.', async ({ page }) => {
+        //인증번호 검증 api
+        const message = '인증시간이 만료되었습니다. 인증코드를 다시 요청해주세요.';
+
+        await page.route('**/api/email-verifications/confirmations', async route => {
+            await route.fulfill({
+                status: 422,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    message: message,
+                    code: 'DATA_EXPIRED'
+                })
+            });
+        });
+
+        const code = page.locator('.signup-page__code-group .signup-page__input');
+
+        await code.fill('123456');
+        await code.blur();
+
+        await expect(page.getByLabel('이메일', {exact: true})).toBeEnabled();
+        await expect(page.getByRole('button', {name: '전송'})).toBeEnabled();
+    });
+
+    test('인증번호 검증을 실패한 상태에서 인증번호를 동일하게 입력하고 포커스 아웃하면 인증이 성공한다.', async ({ page }) => {
+        await page.route('**/api/email-verifications/confirmations', async route => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    message: '이메일 인증이 완료되었습니다.'
+                })
+            });
+        })
+
+        const code = page.locator('.signup-page__code-group .signup-page__input');
+
+        //첫번째 시도 실패
+        await code.fill('12345!');
+        await code.blur();
+
+        await expect(page.locator('.message--error')).toHaveCount(1);
+
+        //두번째 시도 성공
+        await code.fill('123456');
+        await code.blur();
+
+        await expect(page.locator('.message--success')).toHaveCount(1);
+        await expect(page.locator('.message--error')).toHaveCount(0);
+    });
 
 });
