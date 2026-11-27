@@ -104,8 +104,8 @@ class AccountApiControllerIT extends ControllerIntegrationTest {
                                     .param("email", email)
                     )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.success").value(true))
-                    .andExpect(jsonPath("$.message").value(nullValue()))
+                    .andExpect(jsonPath("$.code").isEmpty())
+                    .andExpect(jsonPath("$.message").isEmpty())
                     .andExpect(jsonPath("$.data.available").value(true));
         }
 
@@ -121,7 +121,7 @@ class AccountApiControllerIT extends ControllerIntegrationTest {
                                     .param("email", email)
                     )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.code").isEmpty())
                     .andExpect(jsonPath("$.message").value("이미 사용 중인 이메일입니다."))
                     .andExpect(jsonPath("$.data.available").value(false));
         }
@@ -138,9 +138,9 @@ class AccountApiControllerIT extends ControllerIntegrationTest {
                                     .param("email", email)
                     )
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.code").value("INVALID_FORMAT"))
                     .andExpect(jsonPath("$.message").value("이메일 형식에 맞게 입력해주세요."))
-                    .andExpect(jsonPath("$.data").value(nullValue()));
+                    .andExpect(jsonPath("$.data").isEmpty());
         }
 
     }
