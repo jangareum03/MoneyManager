@@ -45,7 +45,7 @@ class AccountApiControllerIT extends ControllerIntegrationTest {
                             .param("username", username)
             )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.code").isEmpty())
                     .andExpect(jsonPath("$.message").value("사용 가능한 아이디입니다."))
                     .andExpect(jsonPath("$.data.available").value(true));
         }
@@ -62,7 +62,7 @@ class AccountApiControllerIT extends ControllerIntegrationTest {
                             .param("username", username)
             )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.code").isEmpty())
                     .andExpect(jsonPath("$.message").value("이미 사용 중인 아이디입니다."))
                     .andExpect(jsonPath("$.data.available").value(false));
         }
@@ -79,7 +79,7 @@ class AccountApiControllerIT extends ControllerIntegrationTest {
                             .param("username", username)
             )
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.code").value("INVALID_LENGTH"))
                     .andExpect(jsonPath("$.message").value("아이디는 4~15자로 입력해주세요."))
                     .andExpect(jsonPath("$.data").value(nullValue()));
         }
