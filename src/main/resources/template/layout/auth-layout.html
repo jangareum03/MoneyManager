@@ -9,10 +9,8 @@
       <link rel="stylesheet" th:href="@{/css/style.css}" />
     </head>
 
-    <body class="auth-layout">
-      <main class="auth-layout__main"  th:classappend="${bodyClass}">
+    <body class="auth-layout" th:classappend="${bodyClass}">
         <th:block layout:fragment="content"></th:block>
-      </main>
 
     <!-- 스크립트 -->
     <th:block th:replace="/layout/fragments/script :: script"></th:block>
