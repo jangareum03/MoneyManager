@@ -1,0 +1,57 @@
+/*==============================
+                        기본 스타일
+==============================*/
+@use '../abstract/mixins' as *;
+@use '../abstract/variables' as v;
+
+html,
+body {
+    min-height: 100%;
+}
+
+body {
+    min-height: 100vh;
+
+    font-family: v.$font-family-base;
+    font-size: v.$font-size-md;
+    line-height: 1.6;
+}
+
+button {
+    &:hover {
+        cursor: pointer;
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+    }
+}
+
+a {
+    font-weight: 600;
+    text-decoration: none;
+    color: v.$color-green-600;
+
+    &:hover {
+        cursor: pointer;
+        color: v.$color-green-700;
+    }
+
+    &:active {
+        color: v.$color-green-800;
+    }
+}
+
+legend {
+    @include visually-hidden();
+}
+
+// 레이아웃
+.auth-layout {
+    width: 100%;
+
+    background-image: url(../image/auth/background.jpg);
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+}

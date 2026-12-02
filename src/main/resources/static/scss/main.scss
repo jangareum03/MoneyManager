@@ -1,4 +1,10 @@
+@use 'abstract/variables';
+
 @use 'base/reset';
 @use 'base/fonts';
+@use 'base/base';
+
+@use 'component/button';
+@use 'component/input';
 
 @use 'style.scss';

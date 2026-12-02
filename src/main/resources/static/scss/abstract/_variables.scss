@@ -1,0 +1,113 @@
+/*==============================
+                          색상 팔레트
+==============================*/
+// ------------------[ Green ]----------------------
+$color-green-50: #EAF7F6;
+$color-green-100: #D1EEEB;
+$color-green-200: #8FCBC6;
+$color-green-300: #72B8B1;
+$color-green-400: #26AFA8;
+$color-green-500: #0D9488;
+$color-green-600: #14918A;
+$color-green-700: #107A74;
+$color-green-800: #096B66;
+
+// ------------------[ Blue ]----------------------
+$color-blue-500: #007BFF;
+
+// ------------------[ Gray ]----------------------
+$color-gray-50: #F9FAFB;
+$color-gray-100: #F3F4F6;
+$color-gray-300: #D1D5DB;
+$color-gray-400: #9CA3AF;
+$color-gray-500: #6B7280;
+$color-gray-700: #374151;
+
+// ------------------[ Red ]----------------------
+$color-red-100: #FCA5A5;
+$color-red-600: #DC2626;
+$color-red-700: #B91C1C;
+$color-red-800: #991B1B;
+
+// ------------------[ Success ]----------------------
+$color-success-100: #86EFAC;
+$color-success-600: #16A34A;
+$color-success-700: #15803D;
+$color-success-800: #166534;
+
+// ------------------[ White / Black ]----------------------
+$color-white: #FFFFFF;
+$color-black: #000000;
+
+// ------------------[ 글자 ]----------------------
+$color-text-default: #344B49;
+$color-text-point: $color-blue-500;
+
+$color-text-link: $color-green-600;
+$color-text-link-hover: $color-green-700;
+$color-text-link-active: $color-green-800;
+
+$color-text-input: $color-gray-700;
+
+// ------------------[ 배경 ]----------------------
+$color-bg-default: $color-white;
+$color-bg-disabled: $color-gray-100;
+
+$color-bg-form: rgba(255, 255, 255, 0.65);
+
+$color-bg-button-primary: $color-green-200;
+$color-bg-button-primary-hover: $color-green-300;
+
+$color-bg-button-secondary-hover: $color-green-50;
+
+// ------------------[ 테두리 ]----------------------
+$color-border-default: $color-gray-300;
+$color-border-hover: $color-gray-400;
+$color-border-focus: $color-green-500;
+
+$color-border-error: $color-red-100;
+$color-border-error-hover: $color-red-700;
+$color-border-error-active: $color-red-800;
+
+$color-border-success: $color-success-100;
+$color-border-success-hover: $color-success-700;
+$color-border-success-active: $color-success-800;
+
+// ------------------[ 상태 ]----------------------
+$color-status-success: $color-success-600;
+$color-status-error: $color-red-600;
+
+
+/*==============================
+                            글자 변수
+==============================*/
+$font-family-base: 'Pretendard', sans-serif;
+
+$font-size-md: 1rem;
+$font-size-lg: 1.125rem;
+$font-size-xl: 1.25rem;
+
+
+/*==============================
+                            여백 변수
+==============================*/
+
+
+/*==============================
+                           사이즈 변수
+==============================*/
+$size-input-md: 3rem;
+
+$size-button-sm: 2rem;
+$size-button-lg: 4rem;
+
+
+/*==============================
+                        테두리 굴곡 변수
+==============================*/
+$border-radius-md: 8px;
+
+
+/*==============================
+                           그림자 변수
+==============================*/
