@@ -1,0 +1,138 @@
+@use 'abstract/variables' as v;
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+.signup {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 4.5vh 0;
+
+    // Container
+    &__container {
+        width: 40%;
+        max-width: 600px;
+        padding: 10px 3%;
+
+        background: v.$color-bg-form;
+        border-radius: v.$border-radius-md;
+    }
+
+
+    //Header
+    &__header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+
+        color: v.$color-text-default;
+    }
+
+    &__header  > svg {
+        z-index: 10;
+
+        width: 100px;
+    }
+
+    &__heading {
+        margin-top: -0.8rem;
+        text-align: center;
+    }
+
+    &__title {
+        font-size: 1.6rem;
+        font-weight: 800;
+    }
+
+    &__description {
+        margin-top: -0.5rem;
+        font-size: clamp(0.8rem, calc(0.8rem + 0.25vw), 1.25rem);
+    }
+
+    //Main
+    &__main {
+        display: flex;
+        flex-direction: column;
+        gap: 3rem;
+    }
+
+
+    //Form
+    &__content {
+        display: flex;
+        flex-direction: column;
+        gap: 1.2rem;
+
+        margin: 3rem 0;
+    }
+
+    &__group {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+        align-items: center;
+
+        min-height: 3.2rem;
+    }
+
+    &__label {
+        font-weight: 700;
+        color: v.$color-text-default;
+    }
+
+    &__label--required {
+        &::after {
+            content: '*';
+            margin-left: 3px;
+            color: v.$color-text-point;
+        }
+    }
+
+    &__field {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    &__input-wrap {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__input-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    //Email Code
+    &__timer {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #D9534F;
+    }
+
+    //Gender
+    &__gender-options {
+        display: flex;
+        justify-content: space-between;
+    }
+
+    &__footer {
+        margin-bottom: 0.5rem;
+        font-size: 1.1rem;
+    }
+
+    &__footer-text {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+    }
+}
