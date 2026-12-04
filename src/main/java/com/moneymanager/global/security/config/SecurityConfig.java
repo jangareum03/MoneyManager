@@ -38,6 +38,7 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						.antMatchers("/css/**", "/js/**", "/image/**").permitAll()
 						.antMatchers("/signup").permitAll()
+						.antMatchers("/test/**").permitAll()
 						.antMatchers("/api/accounts/**", "/api/email-verifications/**").permitAll()
 						.anyRequest().hasRole("USER")
 				)
