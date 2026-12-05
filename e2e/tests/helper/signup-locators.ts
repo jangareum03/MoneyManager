@@ -4,6 +4,10 @@ export const getSignupInput = (page: Page, name: string) => {
     return page.getByLabel(name, {exact: true});
 }
 
+export const getDuplicationButton = (page: Page) => {
+    return page.getByRole('button', {name: '중복 확인'});
+};
+
 export const getEmailSendButton = (page:Page) => {
     return page.getByRole('button', {name: '전송'});
 }
