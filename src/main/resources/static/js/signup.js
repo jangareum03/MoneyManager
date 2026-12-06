@@ -1,4 +1,10 @@
 /* =================================================
+    정규식
+==================================================*/
+const passwordRegex = /^(?:(?=.*[A-Za-z])(?=.*[0-9])|(?=.*[A-Za-z])(?=.*[!#%^*]))[A-Za-z0-9!#%^*]{8,20}$/;
+
+
+/* =================================================
     상태 변수
 ==================================================*/
 //회원가입 가능 여부
@@ -12,6 +18,13 @@ const canSubmit = {
 //아이디 중복 확인 요청 관리
 let lastUsername = null;
 let usernameController = null;
+
+//비밀번호 입력 상태
+const pwdState = {
+    valid: false,
+    confirm: false
+};
+
 
 
 /* =================================================
@@ -34,7 +47,9 @@ function initSignupPage() {
 //DOM 요소 초기화
 function initElements() {
     signupElements = {
-        username: document.getElementById('username')
+        username: document.getElementById('username'),
+        password: document.getElementById('password'),
+        confirm: document.getElementById('re-password')
     };
 }
 
@@ -45,6 +60,7 @@ function initElements() {
 function initEvent() {
     document.addEventListener("click", onClick);
     document.addEventListener('input', onInput);
+    document.addEventListener('focusout', onFocusOut);
 }
 
 
@@ -75,6 +91,16 @@ function onInput(event) {
     handleInputChange(target);
 }
 
+function onFocusOut(event) {
+    const target = event.target;
+
+    if(!(target instanceof HTMLInputElement)) {
+        return;
+    }
+
+    handleInputFocusOut(target);
+}
+
 
 /* =================================================
     이벤트 분기
@@ -87,19 +113,48 @@ function handleButtonClick(button) {
     }
 }
 
+// 입력필드 값 변경
 function handleInputChange(input) {
-    if(input === signupElements.username) {
-        handleUsernameInput();
-        removeFieldMessage(input.parentElement);
+    switch (input) {
+        case signupElements.username:
+            handleUsernameInput();
+            break;
+        case signupElements.password:
+        case signupElements.confirm:
+            handlePasswordInput();
+            break;
     }
+
+    removeFieldMessage(input.parentElement);
 }
 
-//아이디 입력값 변경
 function handleUsernameInput() {
     lastUsername = null;
     canSubmit.id = false;
 
     cancelUsernameRequest();
+}
+
+function handlePasswordInput() {
+    pwdState.pwd = false;
+    pwdState.confirm = false;
+}
+
+//입력필드 포커스 아웃
+function handleInputFocusOut(input) {
+    if(input === signupElements.password) {
+        validatePassword(input);
+
+        //비밀번호 확인 메시지 초기화
+        removeFieldMessage(signupElements.confirm.parentElement);
+
+        //비밀번호가 유효하고 확인값이 입력된 경우 재검증
+        if(pwdState.valid && signupElements.confirm.value) {
+            validateConfirmPassword(signupElements.confirm);
+        }
+    }else if(input === signupElements.confirm) {
+        validateConfirmPassword(input);
+    }
 }
 
 
@@ -211,12 +266,73 @@ function isCurrentUsernameRequest(controller, input, username) {
 
 
 /* =================================================
+    비밀번호 이중 확인
+==================================================*/
+function validatePassword(input) {
+    const password = input.value.trim();
+
+    const message = validatePasswordValue(password);
+
+    pwdState.valid = message === null;
+
+    if(message) {
+        renderFieldMessage(input.parentElement, message);
+        return;
+    }
+
+    clearInputState(input.parentElement);
+}
+
+function validateConfirmPassword(input) {
+    const password = signupElements.password.value.trim();
+    const rePassword = input.value.trim();
+
+    if(!pwdState.valid) {
+        validatePassword(signupElements.password);
+        return;
+    }
+
+    if(password !== rePassword) {
+        renderFieldMessage(input.parentElement, Message.page('passwordMismatch'));
+        return;
+    }
+
+    pwdState.confirm = true;
+    renderFieldMessage(input.parentElement, Message.page('passwordMatch'), 'success');
+}
+
+function validatePasswordValue(password) {
+    if(password === "") {
+        return Message.page("passwordRequired");
+    }
+
+    if(!isValidPasswordLength(password)) {
+        return Message.page("passwordLength");
+    }
+
+    if(!isValidPasswordFormat(password)) {
+        return Message.page("passwordFormat");
+    }
+
+    return null;
+}
+
+function isValidPasswordLength(password) {
+    return password.length >= 8 && password.length <= 20;
+}
+
+function isValidPasswordFormat(password) {
+    return passwordRegex.test(password);
+}
+
+
+/* =================================================
     화면 랜더링
 ==================================================*/
 function renderFieldMessage(parent, text, type="error") {
-    MessageUI.render(parent, text, type);
-
     setInputState(parent, type);
+
+    MessageUI.render(parent, text, type);
 }
 
 function removeFieldMessage(parent) {
@@ -238,22 +354,27 @@ function showAlert(text, field) {
 /* =================================================
     보조 함수
 ==================================================*/
-function setInputState(field, type) {
-    const inputs = field.querySelectorAll('.form-input');
+function setInputState(parent, type) {
+    const inputs = parent.querySelectorAll('.form-input');
 
     inputs.forEach(input => {
-        ClassUtil.remove(input, 'form-input--error');
-        ClassUtil.remove(input, 'form-input--success');
-
-        ClassUtil.add(input, `form-input--${type}`);
+        updateInputState(input, type);
     });
 }
 
 function clearInputState(parent) {
-    const inputs = parent.querySelectorAll('.form__input');
+    const inputs = parent.querySelectorAll('.form-input');
 
     inputs.forEach(input => {
-        ClassUtil.remove(input, 'form__input--error');
-        ClassUtil.remove(input, 'form__input--success');
+        updateInputState(input);
     });
+}
+
+function updateInputState(input, type) {
+    ClassUtil.remove(input, 'form-input--error');
+    ClassUtil.remove(input, 'form-input--success');
+
+    if(type) {
+        ClassUtil.add(input, `form-input--${type}`);
+    }
 }
