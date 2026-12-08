@@ -1,13 +1,11 @@
 /* =================================================
-    정규식
+    정규식  및 상태 변수
 ==================================================*/
+//정규식
 const passwordRegex = /^(?:(?=.*[A-Za-z])(?=.*[0-9])|(?=.*[A-Za-z])(?=.*[!#%^*]))[A-Za-z0-9!#%^*]{8,20}$/;
+const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
 
-
-/* =================================================
-    상태 변수
-==================================================*/
-//회원가입 가능 여부
+// 상태변수
 const canSubmit = {
     id: false,
     pwd: false,
@@ -15,47 +13,52 @@ const canSubmit = {
     email: false
 };
 
-//아이디 중복 확인 요청 관리
-let lastUsername = null;
-let usernameController = null;
-
-//비밀번호 입력 상태
 const pwdState = {
     valid: false,
     confirm: false
 };
 
+const emailState = {
+    isAvailable: false,
+    isSent: false,
+    isVerified: false
+};
 
+let lastUsername = null;
+let usernameController = null;
 
-/* =================================================
-    DOM 요소 변수
-==================================================*/
+let emailController = null;
+
+let timerId = null;
+let unlockTimerId = null;
+
+//DOM 요소 변수
 let signupElements = {};
 
 
 /* =================================================
-    페이지 초기화
+   페이지 초기화
 ==================================================*/
 document.addEventListener("DOMContentLoaded", initSignupPage);
 
 function initSignupPage() {
     initElements();
-
     initEvent();
 }
 
-//DOM 요소 초기화
 function initElements() {
     signupElements = {
         username: document.getElementById('username'),
         password: document.getElementById('password'),
-        confirm: document.getElementById('re-password')
+        confirm: document.getElementById('re-password'),
+        email: document.getElementById('email'),
+        sendButton: document.querySelector('[data-action="send-verification"]')
     };
 }
 
 
 /* =================================================
-    이벤트 등록
+   이벤트 등록 및 이벤트 전달
 ==================================================*/
 function initEvent() {
     document.addEventListener("click", onClick);
@@ -63,10 +66,7 @@ function initEvent() {
     document.addEventListener('focusout', onFocusOut);
 }
 
-
-/* =================================================
-    이벤트 처리
-==================================================*/
+//클릭 이벤트
 function onClick(event) {
     const target = event.target;
 
@@ -74,13 +74,13 @@ function onClick(event) {
         return;
     }
 
-    //버튼 요소 처리
     const button = target.closest('button');
     if(button) {
         handleButtonClick(button);
     }
 }
 
+//변경 이벤트
 function onInput(event) {
     const target = event.target;
 
@@ -91,6 +91,7 @@ function onInput(event) {
     handleInputChange(target);
 }
 
+//포커스 아웃 이벤트
 function onFocusOut(event) {
     const target = event.target;
 
@@ -103,29 +104,22 @@ function onFocusOut(event) {
 
 
 /* =================================================
-    이벤트 분기
+   이벤트별 처리
 ==================================================*/
 function handleButtonClick(button) {
     const action = button.dataset.action;
 
-    if(action === 'username-duplication') {
-        handleUsernameDuplication();
-    }
-}
-
-// 입력필드 값 변경
-function handleInputChange(input) {
-    switch (input) {
-        case signupElements.username:
-            handleUsernameInput();
+    switch (action) {
+        case 'username-duplication':
+            handleUsernameDuplication();
             break;
-        case signupElements.password:
-        case signupElements.confirm:
-            handlePasswordInput();
+        case 'send-verification':
+            void handleSendVerification();
+            break;
+        case 'verify-email':
+            handleCodeVerification();
             break;
     }
-
-    removeFieldMessage(input.parentElement);
 }
 
 function handleUsernameInput() {
@@ -140,7 +134,20 @@ function handlePasswordInput() {
     pwdState.confirm = false;
 }
 
-//입력필드 포커스 아웃
+function handleInputChange(input) {
+    switch (input) {
+        case signupElements.username:
+            handleUsernameInput();
+            break;
+        case signupElements.password:
+        case signupElements.confirm:
+            handlePasswordInput();
+            break;
+    }
+
+    removeFieldMessage(input.parentElement);
+}
+
 function handleInputFocusOut(input) {
     if(input === signupElements.password) {
         validatePassword(input);
@@ -176,10 +183,10 @@ function handleUsernameDuplication() {
         return;
     }
 
-    requestUsernameAvailability(username, input);
+    void requestUsernameAvailability(username, input);
 }
 
-// 아이디 중복 확인 요청
+// API 요청 및 응답 처리 흐름
 async function requestUsernameAvailability(username, input) {
     cancelUsernameRequest();
 
@@ -194,7 +201,7 @@ async function requestUsernameAvailability(username, input) {
             return;
         }
 
-        await handleUsernameAvailabilityResponse(response, input);
+        void handleUsernameAvailabilityResponse(response, input);
     }catch (error) {
         if(error.name === "AbortError") return;
 
@@ -210,22 +217,7 @@ async function requestUsernameAvailability(username, input) {
     }
 }
 
-//아이디 사용 가능 여부 api
-async function fetchUsernameAvailability(username, signal) {
-    const params = new URLSearchParams({username});
-
-    return fetch(
-        `/api/accounts/username-availability?${params}`,
-        {
-            headers: {
-                'Accept': 'application/json',
-            },
-            signal
-        }
-    );
-}
-
-// 아이디 중복 확인 응답
+// API 응답 결과 처리
 async function handleUsernameAvailabilityResponse(response, input) {
     const { message, data } = await response.json();
 
@@ -266,7 +258,7 @@ function isCurrentUsernameRequest(controller, input, username) {
 
 
 /* =================================================
-    비밀번호 이중 확인
+    비밀번호 검증
 ==================================================*/
 function validatePassword(input) {
     const password = input.value.trim();
@@ -327,6 +319,436 @@ function isValidPasswordFormat(password) {
 
 
 /* =================================================
+    이메일 전송
+==================================================*/
+async function handleSendVerification() {
+    const emailInput = signupElements.email;
+
+    if(!validateEmailField(emailInput)) {
+        return;
+    }
+
+    //이메일 중복 여부 확인
+    emailState.isAvailable = await checkEmailDuplication(emailInput);
+
+    if(!emailState.isAvailable) {
+        return;
+    }
+
+    //이메일 인증번호 전송
+    await sendVerificationCode(emailInput);
+}
+
+function validateEmailField(emailInput) {
+    const message = validateEmailValue(emailInput.value);
+
+    if(message) {
+        renderFieldMessage(emailInput.parentElement, message);
+        return false;
+    }
+
+    return true;
+}
+
+function validateEmailValue(email) {
+    const value = email.trim();
+
+    if(value === "") {
+        return Message.page("emailRequired");
+    }
+
+    if(!isValidEmailFormat(value)) {
+        return Message.page("emailFormat");
+    }
+
+    return null;
+}
+
+function isValidEmailFormat(email) {
+    return emailRegex.test(email);
+}
+
+//이메일 중복 확인 요청
+async function checkEmailDuplication(emailInput) {
+    const value = emailInput.value.trim();
+
+    const controller = new AbortController();
+    emailController = controller;
+
+    try{
+        const response = await fetchEmailAvailability(value, controller.signal);
+
+        //최신 요청인지 확인
+        if(!isCurrentEmailRequest(controller, emailInput, value)) {
+            return false;
+        }
+
+        //응답 처리
+        const result = await response.json();
+
+        return handleEmailAvailabilityResponse(response, result, emailInput);
+    }catch(error) {
+        if(error.name === "AbortError") {
+            return false;
+        }
+
+        if(!isCurrentEmailRequest(controller, emailInput, value)) {
+            return false;
+        }
+
+        showAlert(Message.page('networkError'), emailInput.parentElement);
+        return false;
+    }finally {
+        if(emailController === controller) {
+            emailController = null;
+        }
+    }
+}
+
+//이메일 중복 확인 응답 처리
+function handleEmailAvailabilityResponse(response, result, emailInput) {
+    const {message, data} = result;
+
+    if(!response.ok) {
+        if(response.status === 400) {
+            renderFieldMessage(emailInput.parentElement, message);
+            return false;
+        }
+
+        showAlert(message, emailInput);
+        return false;
+    }
+
+    if(!data) {
+        showAlert(Message.page('networkError'), emailInput.parentElement);
+        return false;
+    }
+
+    const available = data.available;
+    const type = available ? 'success' : 'error';
+
+    renderFieldMessage(emailInput.parentElement, message, type);
+
+    return available;
+}
+
+function isCurrentEmailRequest(controller, input, email) {
+    return emailController === controller
+        && input.value.trim() === email;
+}
+
+// 인증번호 발송 요청
+async function sendVerificationCode(emailInput) {
+    const value = emailInput.value.trim();
+
+    try{
+        const response = await fetchSendingCode(value);
+        const { code, message } = await response.json();
+
+        if(!response.ok) {
+            emailState.isSent = false;
+            handleSendingCodeError(response, code, message, emailInput);
+
+            return;
+        }
+
+        handleEmailVerificationStarted(emailInput, message);
+    }catch(error) {
+        showAlert(Message.page('networkError'), emailInput.parentElement);
+    }
+}
+
+// 인증번호 발송 오류 처리
+function handleSendingCodeError(response, code, message, emailInput) {
+    if(response.status === 422) {
+        if(code === 'API_REJECTED') {
+            renderFieldMessage(emailInput.parentElement, message);
+            return;
+        }
+
+        if(code === 'LIMIT_EXCEEDED') {
+            renderFieldMessage(emailInput.parentElement, message);
+            startEmailSendingCooldown(5 * 60 * 1000);
+
+            return;
+        }
+    }
+
+    showAlert(Message.page('networkError'), emailInput.parentElement);
+}
+
+// 인증번호 발송 성공 처리
+function handleEmailVerificationStarted(emailInput, message) {
+    emailState.isSent = true;
+    setEmailFieldDisabled(true);
+
+    renderFieldMessage(emailInput.parentElement, message, 'success');
+    renderEmailCodeElement(emailInput);
+
+    startTimer(60 * 10, handleTimerExpired);
+}
+
+// 인증번호 발송 제한 시간 처리
+function startEmailSendingCooldown(time) {
+    setEmailFieldDisabled(true);
+
+    unlockTimerId = setTimeout(() => {
+        setEmailFieldDisabled(false);
+
+        unlockTimerId = null;
+    }, time);
+}
+
+//인증번호 입력 제한 시간 만료 처리
+function handleTimerExpired() {
+    setEmailFieldDisabled(false);
+
+    removeEmailCodeElement();
+    renderFieldMessage(signupElements.email.parentElement, Message.page("codeExpired"));
+}
+
+function setEmailFieldDisabled(disabled) {
+    signupElements.email.disabled = disabled;
+    signupElements.sendButton.disabled = disabled;
+}
+
+// 인증번호 입력 요소 생성
+function createEmailCodeElement() {
+    const group = createElement('div', {className: 'signup__group'});
+
+    const label = createElement('label', {
+        className: 'signup__label signup__label--required',
+        textContent: '인증번호',
+        attributes: {
+            for: 'verification-code'
+        }
+    });
+
+    const verification = createElement('div', {className: 'signup__verification'});
+
+    const field = createElement('div', {className: 'signup__field'});
+
+    const wrapper = createElement('div', {className: 'signup__input-wrap'});
+
+    const input = createElement('input', {
+        id: 'verification-code',
+        className: 'form-input',
+        attributes: {
+            type: 'text',
+            name: 'verificationCode',
+            placeholder: '인증번호를 입력해주세요.',
+            autocomplete: 'one-time-code'
+        }
+    });
+
+    const info = createElement('div', {className: 'signup__input-info'});
+
+    const timer = createElement('output', {
+        id: 'timer',
+        className: 'signup__timer'
+    });
+
+    const button = createElement('button', {
+        className: 'button button--secondary button--medium',
+        textContent: '인증하기',
+        attributes: {
+            type: 'button',
+            'data-action': 'verify-email'
+        }
+    });
+
+    info.appendChild(timer);
+
+    wrapper.append(input, info);
+
+    field.append(wrapper, button);
+
+    verification.appendChild(field);
+
+    group.append(label, verification);
+
+    return group;
+}
+
+function renderEmailCodeElement(emailInput) {
+    const parent = emailInput.closest('.signup__group');
+
+    if(!parent || parent.nextElementSibling?.querySelector('#verification-code')) {
+        return;
+    }
+
+    const element = createEmailCodeElement();
+
+    parent.after(element);
+}
+
+function removeEmailCodeElement() {
+    const codeInput = document.getElementById('verification-code');
+
+    if(!codeInput) {
+        return;
+    }
+
+    const group = codeInput.closest('.signup__group');
+    group.remove();
+}
+
+
+/* =================================================
+    이메일 인증번호 인증
+==================================================*/
+function handleCodeVerification() {
+    const codeInput = document.getElementById('verification-code');
+
+    if(!validateEmailCodeField(codeInput)) {
+        return;
+    }
+
+    //인증코드 일치 확인
+    void verifyEmailCode(codeInput);
+}
+
+
+function validateEmailCodeField(codeInput) {
+    const message = validateEmailCodeValue(codeInput.value);
+
+    if(message) {
+        renderFieldMessage(codeInput.parentElement, message);
+        return false;
+    }
+
+    return true;
+}
+
+function validateEmailCodeValue(code) {
+    const value = code.trim();
+
+    if(value === "") {
+        return Message.page("codeRequired");
+    }
+
+    if(!/^\d{6}$/.test(value)) {
+        return Message.page("codeFormat");
+    }
+
+    return null;
+}
+
+async function verifyEmailCode(codeInput) {
+    const emailValue = signupElements.email.value.trim();
+    const value = codeInput.value.trim();
+
+    try{
+        const response = await fetchEmailCodeVerification(emailValue, value);
+        const { code, message } = await response.json();
+
+        if(!response.ok) {
+            handleVerifyCodeError(response, code, message, codeInput);
+
+            return;
+        }
+
+        removeEmailCodeElement();
+        renderFieldMessage(signupElements.email.parentElement, message, 'success');
+
+        emailState.isVerified = true;
+    }catch(error) {
+        showAlert(Message.page('networkError'), codeInput.parentElement);
+    }
+}
+
+function handleVerifyCodeError(response, code, message, codeInput) {
+    emailState.isVerified = false;
+
+    if(response.status === 422) {
+        if(code === 'MISMATCH') {
+            renderFieldMessage(codeInput.parentElement, message);
+
+            return;
+        }else if(code === 'DATA_EXPIRED') {
+            emailState.isAvailable = false;
+            emailState.isSent = false;
+
+            handleVerificationExpired(message);
+
+            return;
+        }
+    }
+
+    showAlert(Message.page('networkError'), codeInput.parentElement);
+}
+
+function handleVerificationExpired(message) {
+    removeEmailCodeElement();
+    setEmailFieldDisabled(false);
+
+    renderFieldMessage(signupElements.email.parentElement, message);
+}
+
+
+/* =================================================
+    API 통신
+==================================================*/
+function fetchUsernameAvailability(username, signal) {
+    const params = new URLSearchParams({username});
+
+    return fetch(
+        `/api/accounts/username-availability?${params}`,
+        {
+            headers: {
+                'Accept': 'application/json',
+            },
+            signal
+        }
+    );
+}
+
+function fetchEmailAvailability(email, signal) {
+    const params = new URLSearchParams({email});
+
+    return fetch(
+        `/api/accounts/email-availability?${params}`,
+        {
+            headers: {
+                'Accept': 'application/json',
+            },
+            signal
+        }
+    );
+}
+
+function fetchSendingCode(email) {
+    const request = {email: email};
+
+    return fetch(
+        '/api/email-verifications',
+        {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify(request),
+        }
+    );
+}
+
+function fetchEmailCodeVerification(email, code) {
+    return fetch(
+        '/api/email-verifications/confirmations', {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                email: email,
+                code: code
+            })
+        }
+    );
+}
+
+
+/* =================================================
     화면 랜더링
 ==================================================*/
 function renderFieldMessage(parent, text, type="error") {
@@ -342,20 +764,49 @@ function removeFieldMessage(parent) {
 
 function showAlert(text, field) {
     alert(text);
-    clearInputState(field);
+
+    removeFieldMessage(field);
 
     ClassUtil.add(
-        field.querySelector('.form__input'),
-        'form__input--error',
+        field.querySelector('.form-input'),
+        'form-input--error',
     );
 }
 
 
 /* =================================================
-    보조 함수
+    공통 보조 함수
 ==================================================*/
+function createElement(tagName, options = {}) {
+    const element = document.createElement(tagName);
+
+    if(options.className) {
+        element.className = options.className;
+    }
+
+    if(options.id) {
+        element.id = options.id;
+    }
+
+    if(options.attributes) {
+        Object.entries(options.attributes).forEach(([key, value]) => {
+            element.setAttribute(key, value);
+        });
+    }
+
+    if(options.textContent) {
+        element.textContent = options.textContent;
+    }
+
+    return element;
+}
+
 function setInputState(parent, type) {
     const inputs = parent.querySelectorAll('.form-input');
+
+     inputs.forEach(input => {
+         updateInputState(input);
+     });
 
     inputs.forEach(input => {
         updateInputState(input, type);
@@ -377,4 +828,30 @@ function updateInputState(input, type) {
     if(type) {
         ClassUtil.add(input, `form-input--${type}`);
     }
+}
+
+function startTimer(during, callback) {
+    clearInterval(timerId);
+
+    const timer = document.getElementById('timer');
+
+    timerId = setInterval(() => {
+        const minutes = Math.floor(during / 60);
+        const seconds = during % 60;
+
+        timer.textContent =
+            `${String(minutes).padStart(2, '0')}:`
+            + `${String(seconds).padStart(2, '0')}`;
+
+        during--;
+
+        if(during === 0) {
+            clearInterval(timerId);
+            timerId = null;
+
+            timer.remove();
+
+            callback();
+        }
+    }, 1000);
 }

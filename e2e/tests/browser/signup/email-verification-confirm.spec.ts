@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {mockEmailConfirmation, mockEmailDuplication, mockEmailSend} from "../../helper/signup-api-mocks";
-import {getEmailCodeInput, getEmailSendButton, getSignupInput, getTimer} from "../../helper/signup-locators";
+import {getEmailSendButton, getEmailVerificationButton, getSignupInput, getTimer} from "../../helper/signup-locators";
 import {expectElementCount, expectErrorMessage, expectSuccessMessage} from "../../helper/signup-assertions";
 
 test.beforeEach(async ({page}) => {
@@ -20,11 +20,12 @@ test.beforeEach(async ({page}) => {
 
 test.describe('입력값 검증', () => {
 
-    test('인증번호 미입력하고 포커스 아웃하면 오류 메시지가 표시된다.', async ({ page }) => {
-        const code = getEmailCodeInput(page);
+    test('인증번호 미입력하고 버튼을 클릭하면 오류 메시지가 표시된다.', async ({ page }) => {
+        const input = getSignupInput(page, '인증번호');
+        const button = getEmailVerificationButton(page);
 
-        await code.fill('');
-        await code.blur();
+        await input.fill('');
+        await button.click();
 
         await expectErrorMessage(page, '인증코드를 확인해주세요.')
     });
@@ -40,11 +41,12 @@ test.describe('길이 검증', () => {
     ];
 
     for(const [type, value] of codes) {
-        test(`인증번호를 숫자 ${type} 입력하고 포커스 아웃하면 오류 메시지가 표시된다.`, async ({ page }) => {
-            const code = getEmailCodeInput(page);
+        test(`인증번호를 숫자 ${type} 입력하고 버튼을 클릭하면 오류 메시지가 표시된다.`, async ({ page }) => {
+            const input = getSignupInput(page, '인증번호');
+            const button = getEmailVerificationButton(page);
 
-            await code.fill(value);
-            await code.blur();
+            await input.fill(value);
+            await button.click();
 
             await expectErrorMessage(page, '인증코드는 6자리 숫자여야 합니다.');
         });
@@ -62,11 +64,12 @@ test.describe('형식 검증', () => {
     ];
 
     for(const [type, value] of codes) {
-        test(`인증번호를 ${type} 으로 입력하고 포커스 아웃하면 오류 메시지가 표시된다.`, async ({ page }) => {
-            const code = getEmailCodeInput(page);
+        test(`인증번호를 ${type} 으로 입력하고 버튼을 클릭하면 오류 메시지가 표시된다.`, async ({ page }) => {
+            const input = getSignupInput(page, '인증번호');
+            const button = getEmailVerificationButton(page);
 
-            await code.fill(value);
-            await code.blur();
+            await input.fill(value);
+            await button.click();
 
             await expectErrorMessage(page, '인증코드는 6자리 숫자여야 합니다.');
         });
@@ -77,48 +80,54 @@ test.describe('형식 검증', () => {
 
 test.describe('인증번호 일치 검사', () => {
 
-    test('인증번호를 일치하게 입력하고 포커스 아웃하면 성공 메시지가 표시된다.', async ({ page }) => {
+    test('인증번호를 일치하게 입력하고 버튼을 클릭하면 성공 메시지가 표시된다.', async ({ page }) => {
         //인증번호 검증 api
         await mockEmailConfirmation(page);
 
-        const code = getEmailCodeInput(page);
+        const input = getSignupInput(page, '인증번호');
+        const button = getEmailVerificationButton(page);
 
-        await code.fill('123456');
-        await code.blur();
+        await input.fill('123456');
+        await button.click();
 
         await expectSuccessMessage(page, '이메일 인증이 완료되었습니다.');
 
-        await expectElementCount(page, '.signup-page__input--error', 0);
+        await expectElementCount(page, '.form-input--error', 0);
 
-        await expectElementCount(page, '.signup-page__input--success', 1);
+        await expectElementCount(page, '.form-input--success', 1);
         await expectElementCount(page, '.message', 1);
     });
 
-    test('인증번호를 일치하게 입력하고 포커스 아웃하면 인증번호 입력필드와 타이머가 제거된다.', async ({ page }) => {
+    test('인증번호를 일치하게 입력하고 버튼을 클릭하면 인증번호 입력필드와 타이머가 제거된다.', async ({ page }) => {
         //인증번호 검증 api
         await mockEmailConfirmation(page);
 
-        const code = getEmailCodeInput(page);
+        await expectElementCount(page, '.signup__group', 8);
 
-        await code.fill('123456');
-        await code.blur();
+        const input = getSignupInput(page, '인증번호');
+        const button = getEmailVerificationButton(page);
 
-        await expectElementCount(page, '.signup-page__code-group', 0);
+        await input.fill('123456');
+        await button.click();
+
+        await expectElementCount(page, '.signup__group', 7);
+        await expectElementCount(page, '.signup__verification', 0);
     });
 
-    test('인증번호를 일치하게 입력하고 포커스 아웃하면 타이머가 제거된다.', async ({ page }) => {
+    test('인증번호를 일치하게 입력하고 버튼을 클릭하면 타이머가 제거된다.', async ({ page }) => {
         //인증번호 검증 api
         await mockEmailConfirmation(page);
 
-        const code = getEmailCodeInput(page);
+        const input = getSignupInput(page, '인증번호');
+        const button = getEmailVerificationButton(page);
 
-        await code.fill('123456');
-        await code.blur();
+        await input.fill('123456');
+        await button.click();
 
         await expectElementCount(page, '#timer', 0);
     });
 
-    test('인증번호를 불일치하게 입력하고 포커스 아웃하면 실패 메시지가 표시된다.', async ({ page }) => {
+    test('인증번호를 불일치하게 입력하고 버튼을 클릭하면 실패 메시지가 표시된다.', async ({ page }) => {
         //인증번호 검증 api
         const message = '인증코드가 일치하지 않습니다. 다시 확인해주세요.';
 
@@ -126,15 +135,16 @@ test.describe('인증번호 일치 검사', () => {
            status: 422, code: 'MISMATCH', message
         });
 
-        const code = getEmailCodeInput(page);
+        const input = getSignupInput(page, '인증번호');
+        const button = getEmailVerificationButton(page);
 
-        await code.fill('123456');
-        await code.blur();
+        await input.fill('123456');
+        await button.click();
 
         await expectErrorMessage(page, message);
     });
 
-    test('검증 후 인증번호를 변경하고 포커스 아웃하면 최신 결과가 반영된다.', async ({ page }) => {
+    test('검증 후 인증번호를 변경하고 버튼을 클릭하면 최신 결과가 반영된다.', async ({ page }) => {
         await page.route('**/api/email-verifications/confirmations', async route => {
             const request = route.request();
             const body = request.postDataJSON();
@@ -164,24 +174,25 @@ test.describe('인증번호 일치 검사', () => {
             }
         });
 
-        const code = getEmailCodeInput(page);
+        const input = getSignupInput(page, '인증번호');
+        const button = getEmailVerificationButton(page);
 
         //첫번째 시도 실패
-        await code.fill('112233');
-        await code.blur();
+        await input.fill('112233');
+        await button.click();
 
         await expectErrorMessage(page, '인증코드가 일치하지 않습니다. 다시 확인해주세요.');
 
         //두번째 시도 성공
-        await code.fill('123456');
-        await code.blur();
+        await input.fill('123456');
+        await button.click();
 
         await expectSuccessMessage(page, '이메일 인증이 완료되었습니다.');
 
         await expectElementCount(page, '.message', 1);
-        await expectElementCount(page, '.signup-page__input--success', 1);
+        await expectElementCount(page, '.form-input--success', 1);
 
-        await expectElementCount(page, '.signup-page__input--error', 0);
+        await expectElementCount(page, '.form-input--error', 0);
     });
 
 });
@@ -221,7 +232,8 @@ test.describe('인증시간 검사', () => {
     });
 
     test('인증시간 만료 5초 전에는 인증이 가능하다.', async ({ page }) => {
-        const code = getEmailCodeInput(page);
+        const input = getSignupInput(page, '인증번호');
+        const button = getEmailVerificationButton(page);
 
         const timer = getTimer(page);
         await expect(timer).toHaveText('10:00');
@@ -229,16 +241,17 @@ test.describe('인증시간 검사', () => {
         //9분 55초 지남
         await page.clock.runFor((1000 * 60 * 9) + (1000 * 55));
 
-        await code.fill('123456');
-        await code.blur();
+        await input.fill('123456');
+        await button.click();
 
         await expectSuccessMessage(page, '이메일 인증이 완료되었습니다.');
-        await expectElementCount(page, '.signup-page__code-group', 0);
     });
 
     test('인증시간 만료 2초 전에는 인증이 가능하다.', async ({ page }) => {
-        const code = getEmailCodeInput(page);
-        await code.fill('123456');
+        const input = getSignupInput(page, '인증번호');
+        const button = getEmailVerificationButton(page);
+
+        await input.fill('123456');
 
         const timer = getTimer(page);
         await expect(timer).toHaveText('10:00');
@@ -247,15 +260,15 @@ test.describe('인증시간 검사', () => {
         await page.clock.runFor((1000 * 60 * 9) + (1000 * 58));
         await expect(timer).toHaveText('00:02');
 
-        await code.blur();
+        await button.click();
 
         await expectSuccessMessage(page, '이메일 인증이 완료되었습니다.');
-        await expectElementCount(page, '.signup-page__code-group', 0);
     });
 
     test('인증시간 만료되는 정각에는 인증이 불가능하다.', async ({ page }) => {
-        const code = getEmailCodeInput(page);
-        await code.fill('111111');
+        const input = getSignupInput(page, '인증번호');
+
+        await input.fill('111111');
 
         const timer = getTimer(page);
         await expect(timer).toHaveText('10:00');
@@ -264,7 +277,6 @@ test.describe('인증시간 검사', () => {
         await page.clock.runFor((1000 * 60 * 10));
 
         await expectErrorMessage(page, '인증시간이 만료되었습니다. 인증코드를 다시 요청해주세요.');
-        await expectElementCount(page, '.signup-page__code-group', 0);
     });
 
 });
@@ -272,7 +284,7 @@ test.describe('인증시간 검사', () => {
 
 test.describe('인증번호 만료', () => {
 
-    test('인증번호를 만료된 번호로 입력하고 포커스 아웃하면 실패 메시지가 표시된다.', async ({ page }) => {
+    test('인증번호를 만료된 번호로 입력하고 버튼을 클릭하면 실패 메시지가 표시된다.', async ({ page }) => {
         //인증번호 검증 api
         const message = '인증시간이 만료되었습니다. 인증코드를 다시 요청해주세요.';
 
@@ -280,15 +292,16 @@ test.describe('인증번호 만료', () => {
             status: 422, code: 'DATA_EXPIRED', message
         });
 
-        const code = getEmailCodeInput(page);
+        const input = getSignupInput(page, '인증번호');
+        const button = getEmailVerificationButton(page);
 
-        await code.fill('123456');
-        await code.blur();
+        await input.fill('123456');
+        await button.click();
 
         await expectErrorMessage(page, message);
     });
 
-    test('인증번호를 만료된 번호로 입력하고 포커스 아웃하면 인증번호 입력필드가 제거된다.', async ({ page }) => {
+    test('인증번호를 만료된 번호로 입력하고 버튼을 클릭하면 인증번호 입력필드가 제거된다.', async ({ page }) => {
         //인증번호 검증 api
         const message = '인증시간이 만료되었습니다. 인증코드를 다시 요청해주세요.';
 
@@ -296,15 +309,16 @@ test.describe('인증번호 만료', () => {
             status: 422, code: 'DATA_EXPIRED', message
         });
 
-        const code = getEmailCodeInput(page);
+        const input = getSignupInput(page, '인증번호');
+        const button = getEmailVerificationButton(page);
 
-        await code.fill('123456');
-        await code.blur();
+        await input.fill('123456');
+        await button.click();
 
-        await expectElementCount(page, '.signup-page__code-group', 0);
+        await expectElementCount(page, '.signup__verification', 0);
     });
 
-    test('인증번호를 만료된 번호로 입력하고 포커스 아웃하면 이메일 입력필드와 전송버튼이 활성화된다.', async ({ page }) => {
+    test('인증번호를 만료된 번호로 입력하고 버튼을 클릭하면 이메일 입력필드와 전송버튼이 활성화된다.', async ({ page }) => {
         //인증번호 검증 api
         const message = '인증시간이 만료되었습니다. 인증코드를 다시 요청해주세요.';
 
@@ -312,10 +326,11 @@ test.describe('인증번호 만료', () => {
             status: 422, code: 'DATA_EXPIRED', message
         });
 
-        const code = getEmailCodeInput(page);
+        const input = getSignupInput(page, '인증번호');
+        const button = getEmailVerificationButton(page);
 
-        await code.fill('123456');
-        await code.blur();
+        await input.fill('123456');
+        await button.click();
 
         await expect(getSignupInput(page,'이메일')).toBeEnabled();
         await expect(getEmailSendButton(page)).toBeEnabled();
@@ -338,6 +353,8 @@ test.describe('인증번호 재발급', async () => {
         await expect(timer).toHaveText('09:00');
 
         await page.clock.runFor(1000 * 60 * 10);
+        await expectErrorMessage(page, '인증시간이 만료되었습니다. 인증코드를 다시 요청해주세요.');
+
         //재발급
         await getEmailSendButton(page).click();
 

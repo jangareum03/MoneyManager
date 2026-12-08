@@ -8,6 +8,7 @@ test.describe('이메일 전송 성공', () => {
     test.beforeEach(async ({page}) => {
         await page.goto('/signup');
 
+        await mockEmailDuplication(page);
         await mockEmailSend(page);
     })
 
@@ -38,10 +39,10 @@ test.describe('이메일 전송 성공', () => {
         await email.fill('test123@example.com');
         await button.click();
 
-        const codeInput = page.getByPlaceholder('인증코드를 입력해주세요.');
+        const codeInput = page.getByPlaceholder('인증번호를 입력해주세요.');
 
         await expect(codeInput).toBeVisible();
-        await expect(codeInput).toHaveClass(/signup-page__input/);
+        await expect(codeInput).toHaveClass('form-input');
     });
 
     test('타이머가 표시된다.', async ({page}) => {
@@ -54,7 +55,7 @@ test.describe('이메일 전송 성공', () => {
         const timer = getTimer(page);
 
         await expect(timer).toBeVisible();
-        await expect(timer).toHaveClass(/signup-page__timer/);
+        await expect(timer).toHaveClass('signup__timer');
 
         await expect(timer).toHaveText(/^\d{2}:\d{2}$/);
         await expect(timer).toHaveText('10:00');
@@ -68,6 +69,8 @@ test.describe('이메일 전송 실패', () => {
 
     test.beforeEach(async ({page}) => {
         await page.goto('/signup');
+
+        await mockEmailDuplication(page);
     });
 
     test('발송 불가한 이메일을 입력하면 실패 메시지가 표시된다.', async ({ page }) => {
@@ -113,7 +116,7 @@ test.describe('이메일 전송 실패', () => {
         await getEmailSendButton(page).click();
 
         //then
-        await expect(email).toHaveClass(/signup-page__input--error/);
+        await expect(email).toHaveClass(/form-input--error/);
         await expectElementCount(page, '.message', 0);
     });
 
@@ -152,7 +155,7 @@ test.describe('인증시간 관리', () => {
 
         await expect(page.locator('#timer')).toHaveText('10:00');
 
-        const code = page.locator('.signup-page__code-group');
+        const code = page.locator('.signup__verification');
 
         await page.clock.runFor(10 * 60 * 1000);
 
