@@ -30,7 +30,7 @@ class EmailVerificationRedisServiceIT extends RedisIntegrationTest {
 
 	@Nested
 	@DisplayName("인증코드 저장 메서드는")
-	class Save {
+	class SaveCode {
 
 		String key = "email:verification:code:" + email;
 
@@ -69,6 +69,46 @@ class EmailVerificationRedisServiceIT extends RedisIntegrationTest {
 
 			//then
 			assertThat(result).isBetween(1L, 1000L);
+		}
+
+	}
+
+	@Nested
+	@DisplayName("인증토큰 저장 메서드는")
+	class SaveToken {
+
+		String key = "email:verification:token:" + email;
+
+		@BeforeEach
+		void setUp() {
+			redisTemplate.delete(key);
+		}
+
+		@Test
+		@DisplayName("인증토큰을 해시값으로 저장한다.")
+		void savesHashToken_whenRequestIsValid() {
+			//when
+			target.saveVerificationToken(email);
+
+			//then
+			String savedToken = redisTemplate.opsForValue().get(key);
+
+			assertThat(savedToken)
+					.isNotNull()
+					.hasSize(43);
+		}
+
+		@Test
+		@DisplayName("저장된 인증토큰 만료 시간은 설정값으로 설정된다.")
+		void expiresDuration_whenSavedToken() {
+			//given
+			target.saveVerificationToken(email);
+
+			//when
+			Long result = redisTemplate.getExpire(key, TimeUnit.MILLISECONDS);
+
+			//then
+			assertThat(result).isBetween(1L, 60000L);
 		}
 
 	}

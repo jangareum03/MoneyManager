@@ -29,6 +29,7 @@ public class RedisVerificationProperties {
 		private Duration code;
 		private Duration send;
 		private Duration block;
+		private Duration token;
 	}
 
 	@Getter

@@ -9,13 +9,12 @@ import com.moneymanager.member.domain.dto.request.EmailCodeVerificationRequest;
 import com.moneymanager.member.domain.dto.request.EmailSendRequest;
 import com.moneymanager.member.service.email.redis.EmailVerificationRedisService;
 import com.moneymanager.support.ApplicationExceptionAssert;
+import com.moneymanager.support.RedisIntegrationTest;
 import com.moneymanager.support.data.MemberTestData;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mail.MailSendException;
-import org.springframework.test.context.ActiveProfiles;
 
 
 import static org.assertj.core.api.Assertions.*;
@@ -29,9 +28,7 @@ import static org.assertj.core.api.Assertions.*;
  * 역할              : MemberEmailService 통합 테스트
  * </p>
  */
-@SpringBootTest
-@ActiveProfiles("dev")
-class MemberEmailServiceIT {
+class MemberEmailServiceIT extends RedisIntegrationTest {
 
 	@Autowired
 	private MemberEmailService target;
@@ -120,6 +117,25 @@ class MemberEmailServiceIT {
 
 			//then
 			assertThat(redisService.getVerificationCode(email)).isNull();
+		}
+
+		@Test
+		@DisplayName("인증번호 검증 성공 시 인증토큰을 Redis에 저장한다.")
+		void savesRedisKey_successfully() {
+			//given
+			String email = MemberTestData.DEFAULT_EMAIL;
+			String code = "123456";
+
+			redisService.saveVerificationCode(email, code);
+
+			EmailCodeVerificationRequest request = new EmailCodeVerificationRequest(email, code);
+
+			//when
+			target.verifyEmailCode(request);
+
+			//then
+			assertThat(redisService.getVerificationCode(email)).isNull();
+			assertThat(redisRepository.getValue("email:verification:token:" + email)).isNotNull();
 		}
 		
 		@Test

@@ -5,6 +5,7 @@ import com.moneymanager.global.enums.ErrorCode;
 import com.moneymanager.global.exception.ApplicationException;
 import com.moneymanager.global.properties.RedisVerificationProperties;
 import com.moneymanager.global.util.HmacGenerator;
+import com.moneymanager.global.util.SecureTokenGenerator;
 import com.moneymanager.member.repository.RedisRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +41,15 @@ public class EmailVerificationRedisService {
 		Duration ttl = redisVerificationProperties.getExpiration().getCode();
 
 		redisRepository.save(key, hashCode, ttl);
+	}
+
+	@WorkStep("인증완료 토큰 저장")
+	public void saveVerificationToken(String  email) {
+		String key = getTokenKey(email);
+		String token = SecureTokenGenerator.generate();
+		Duration ttl = redisVerificationProperties.getExpiration().getToken();
+
+		redisRepository.save(key, token, ttl);
 	}
 
 	@WorkStep("이메일 발송 횟수 증가")
@@ -118,6 +128,10 @@ public class EmailVerificationRedisService {
 
 	private String getBlockKey(String email) {
 		return "email:verification:block:" + email;
+	}
+
+	private String getTokenKey(String email) {
+		return "email:verification:token:" + email;
 	}
 
 	private boolean isBlocked(String email) {
