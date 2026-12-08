@@ -64,6 +64,8 @@ function initEvent() {
     document.addEventListener("click", onClick);
     document.addEventListener('input', onInput);
     document.addEventListener('focusout', onFocusOut);
+
+    document.addEventListener('submit', handleSubmit);
 }
 
 //클릭 이벤트
@@ -162,6 +164,26 @@ function handleInputFocusOut(input) {
     }else if(input === signupElements.confirm) {
         validateConfirmPassword(input);
     }
+}
+
+function handleSubmit(event) {
+    const form = event.target;
+
+    if(!form.matches('.signup__form')) {
+        return;
+    }
+
+    event.preventDefault();
+
+    //회원가입 가능 여부 확인
+    const canSubmit = checkSignup();
+
+    if(!canSubmit) {
+        //알럿 표시 + 문제 필드에 오류 표시
+        return;
+    }
+
+    submitForm();
 }
 
 
@@ -684,6 +706,11 @@ function handleVerificationExpired(message) {
 
     renderFieldMessage(signupElements.email.parentElement, message);
 }
+
+
+/* =================================================
+    회원가입
+==================================================*/
 
 
 /* =================================================
