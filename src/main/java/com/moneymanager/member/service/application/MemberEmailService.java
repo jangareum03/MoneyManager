@@ -95,6 +95,9 @@ public class MemberEmailService {
 
 		//인증번호 삭제
 		redisService.deleteCodeKey(request.email());
+
+		//인증성공 토큰 발급
+		redisService.saveVerificationToken(request.email());
 	}
 
 }
