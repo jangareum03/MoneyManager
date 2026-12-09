@@ -7,7 +7,7 @@ const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
 
 // 상태변수
 const canSubmit = {
-    id: false,
+    username: false,
     pwd: false,
     name: false,
     email: false
@@ -51,6 +51,7 @@ function initElements() {
         username: document.getElementById('username'),
         password: document.getElementById('password'),
         confirm: document.getElementById('re-password'),
+        name: document.getElementById('name'),
         email: document.getElementById('email'),
         sendButton: document.querySelector('[data-action="send-verification"]')
     };
@@ -126,7 +127,7 @@ function handleButtonClick(button) {
 
 function handleUsernameInput() {
     lastUsername = null;
-    canSubmit.id = false;
+    canSubmit.username = false;
 
     cancelUsernameRequest();
 }
@@ -264,7 +265,7 @@ async function handleUsernameAvailabilityResponse(response, input) {
     renderFieldMessage(input.parentElement, message, type);
 
     lastUsername = available ? input.value.trim() : null;
-    canSubmit.id = available;
+    canSubmit.username = available;
 }
 
 // 이전 요청 취소
@@ -553,7 +554,7 @@ function createEmailCodeElement() {
     const wrapper = createElement('div', {className: 'signup__input-wrap'});
 
     const input = createElement('input', {
-        id: 'verification-code',
+        username: 'verification-code',
         className: 'form-input',
         attributes: {
             type: 'text',
@@ -566,7 +567,7 @@ function createEmailCodeElement() {
     const info = createElement('div', {className: 'signup__input-info'});
 
     const timer = createElement('output', {
-        id: 'timer',
+        username: 'timer',
         className: 'signup__timer'
     });
 
@@ -711,6 +712,26 @@ function handleVerificationExpired(message) {
 /* =================================================
     회원가입
 ==================================================*/
+function checkSignup() {
+    //필수값 확인
+    if(!canSubmit.username) {
+        renderFieldMessage(signupElements.username.parentElement, '아이디를 확인해주세요.');
+    }
+
+    if(!canSubmit.pwd) {
+        renderFieldMessage(signupElements.password.parentElement, '비밀번호를 확인해주세요.');
+    }
+
+    if(!canSubmit.name) {
+        renderFieldMessage(signupElements.name.parentElement, '이름을 확인해주세요.');
+    }
+
+    if(!canSubmit.email) {
+        renderFieldMessage(signupElements.email.parentElement, '이메일을 확인해주세요.');
+    }
+
+    return Object.values(canSubmit).every(value => value === true);
+}
 
 
 /* =================================================
@@ -811,8 +832,8 @@ function createElement(tagName, options = {}) {
         element.className = options.className;
     }
 
-    if(options.id) {
-        element.id = options.id;
+    if(options.username) {
+        element.id = options.username;
     }
 
     if(options.attributes) {

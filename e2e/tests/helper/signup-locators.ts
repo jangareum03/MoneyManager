@@ -16,6 +16,10 @@ export const getEmailVerificationButton = (page:Page)=> {
     return page.getByRole('button', {name: '인증하기'});
 }
 
+export const getSubmitButton = (page:Page) => {
+    return page.getByRole('button', {name: '회원가입'});
+}
+
 export const getTimer = (page:Page) => {
     return page.locator('#timer');
 }

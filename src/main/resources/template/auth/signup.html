@@ -1294,7 +1294,7 @@
             </header>
 
             <main class="signup__main">
-                <form action="/signup" method="post" class="signup__form">
+                <form action="/signup" method="post" class="signup__form" novalidate>
                     <!-- 기본 입력 영역 -->
                     <div class="signup__content">
                         <div class="signup__group">
@@ -1427,6 +1427,7 @@
             codeRequired:  /*[[#{error.member.emailCode.required}]]*/'',
             codeFormat:  /*[[#{error.member.emailCode.invalid}]]*/'',
             codeExpired: /*[[#{error.member.email.expired}]]*/ '',
+            requiredError: /*[[#{error.member.required}]]*/'',
             networkError:  /*[[#{error.api.connect}]]*/ ''
         };
     </script>
