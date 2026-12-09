@@ -189,11 +189,11 @@ function handleSubmit(event) {
     const canSubmit = checkSignup();
 
     if(!canSubmit) {
-        //알럿 표시 + 문제 필드에 오류 표시
+        showAlert(Message.page('requiredError'));
         return;
     }
 
-    submitForm();
+    void submitForm();
 }
 
 
@@ -781,7 +781,20 @@ function checkSignup() {
 async function submitForm() {
     const request = getSignupRequest();
 
-    const response = await fetchSignup(request);
+    try {
+        const response = await fetchSignup(request);
+
+        if(!response.ok) {
+            const error = await response.json();
+            handleSubmitError(error);
+
+            return;
+        }
+
+        handleSubmitSuccess(response.json());
+    }catch(error) {
+        showAlert(Message.page('networkError'));
+    }
 }
 
 function getSignupRequest() {
@@ -801,6 +814,35 @@ function getGender() {
     )?.value ?? 'n';
 }
 
+function handleSubmitSuccess(result) {
+    const { message, next } = result;
+
+    showAlert(message);
+
+    location.href = next;
+}
+
+function handleSubmitError(error) {
+    const { message, code, errors } = error;
+
+    //알럿 표시
+    showAlert(message);
+
+    if(code === 'API_ERROR') {
+        return;
+    }
+
+    //각각 필드 오류 표시
+    Object.entries(errors ?? {}).forEach(([key, value]) => {
+        const field = signupElements[key];
+
+        if(!field) {
+            return;
+        }
+
+        renderFieldMessage(field.parentElement, value);
+    });
+}
 
 /* =================================================
     이름 검증
@@ -931,12 +973,14 @@ function removeFieldMessage(parent) {
 function showAlert(text, field) {
     alert(text);
 
-    removeFieldMessage(field);
+    if(field) {
+        removeFieldMessage(field);
 
-    ClassUtil.add(
-        field.querySelector('.form-input'),
-        'form-input--error',
-    );
+        ClassUtil.add(
+            field.querySelector('.form-input'),
+            'form-input--error',
+        );
+    }
 }
 
 
