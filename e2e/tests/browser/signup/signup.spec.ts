@@ -7,7 +7,7 @@ import {
     getSubmitButton
 } from "../../helper/signup-locators";
 import {expectElementCount, expectErrorMessage} from "../../helper/signup-assertions";
-import {checkPassword, checkUsernameDuplication} from "../../helper/auth";
+import {checkName, checkPassword, checkUsernameDuplication} from "../../helper/auth";
 import {mockEmailConfirmation, mockEmailDuplication, mockEmailSend} from "../../helper/signup-api-mocks";
 
 test.beforeEach(async ({page}) => {
@@ -95,11 +95,45 @@ test.describe('회원가입 필수항목 검증' , () => {
 
     });
 
+    test.describe('이름 확인', () => {
+
+        test.beforeEach(async ({page}) => {
+            await checkUsernameDuplication(page, 'hong123');
+            await checkPassword(page, 'password123');
+        });
+
+        test('이름 검증 미진행 상태에서 회원가입을 시도하면 실패한다.', async ({ page }) => {
+            await getSubmitButton(page).click();
+
+            await expectErrorMessage(
+                getSignupInput(page, '이름').locator('xpath=ancestor::div[contains(@class, "signup__input-wrap")]'),
+                '이름을 확인해주세요.'
+            );
+        });
+
+        test('이름 검증 실패 상태에서 회원가입을 시도하면 실패한다.', async ({ page }) => {
+            const name = getSignupInput(page, '이름');
+
+            await name.fill('홍');
+            await name.blur();
+
+            const parent = name.locator('xpath=ancestor::div[contains(@class, "signup__input-wrap")]');
+
+            await expectErrorMessage(
+                parent,
+                '이름을 확인해주세요.'
+            );
+            await expectElementCount(parent, '.message', 1);
+        });
+
+    });
+
     test.describe('이메일 확인', () => {
 
         test.beforeEach(async ({page}) => {
             await checkUsernameDuplication(page, 'hong123');
             await checkPassword(page, 'test1234');
+            await checkName(page, '홍길동');
         });
 
         test('이메일 인증 확인 미진행 상태에서 회원가입을 시도하면 실패한다', async ({ page }) => {

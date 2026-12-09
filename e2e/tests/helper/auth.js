@@ -17,3 +17,10 @@ export async function checkPassword(page, value) {
     await confirm.fill(value);
     await password.blur();
 }
+
+export async function checkName(page, value) {
+    const name = getSignupInput(page, '이름');
+
+    await name.fill(value);
+    await name.blur();
+}

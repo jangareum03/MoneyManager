@@ -10,7 +10,8 @@ const canSubmit = {
     username: false,
     pwd: false,
     name: false,
-    email: false
+    email: false,
+    birthdate: true
 };
 
 const pwdState = {
@@ -53,6 +54,7 @@ function initElements() {
         confirm: document.getElementById('re-password'),
         name: document.getElementById('name'),
         email: document.getElementById('email'),
+        birthdate: document.getElementById('birth'),
         sendButton: document.querySelector('[data-action="send-verification"]')
     };
 }
@@ -91,7 +93,7 @@ function onInput(event) {
         return;
     }
 
-    handleInputChange(target);
+    handleInput(target);
 }
 
 //포커스 아웃 이벤트
@@ -125,6 +127,23 @@ function handleButtonClick(button) {
     }
 }
 
+function handleInput(input) {
+    switch (input) {
+        case signupElements.username:
+            handleUsernameInput();
+            break;
+        case signupElements.password:
+        case signupElements.confirm:
+            handlePasswordInput();
+            break;
+        case signupElements.name:
+            canSubmit.name = false;
+            break;
+    }
+
+    removeFieldMessage(input.parentElement);
+}
+
 function handleUsernameInput() {
     lastUsername = null;
     canSubmit.username = false;
@@ -135,20 +154,6 @@ function handleUsernameInput() {
 function handlePasswordInput() {
     pwdState.pwd = false;
     pwdState.confirm = false;
-}
-
-function handleInputChange(input) {
-    switch (input) {
-        case signupElements.username:
-            handleUsernameInput();
-            break;
-        case signupElements.password:
-        case signupElements.confirm:
-            handlePasswordInput();
-            break;
-    }
-
-    removeFieldMessage(input.parentElement);
 }
 
 function handleInputFocusOut(input) {
@@ -164,6 +169,10 @@ function handleInputFocusOut(input) {
         }
     }else if(input === signupElements.confirm) {
         validateConfirmPassword(input);
+    }else if(input === signupElements.name) {
+        validateName(input);
+    }else if(input == signupElements.birthdate) {
+        validateBirthdate(input);
     }
 }
 
@@ -710,6 +719,42 @@ function handleVerificationExpired(message) {
 
 
 /* =================================================
+    생년월일 확인
+==================================================*/
+function validateBirthdate(birthInput) {
+    const birthValue = birthInput.value;
+
+    //생년월일 미입력 시 종료
+    if(!(birthValue || birthValue.trim())) {
+        canSubmit.birthdate = true;
+
+        removeFieldMessage(birthInput.parentElement);
+        return;
+    }
+
+    const message = validateBirthdateValue(birthValue);
+    if(message) {
+        canSubmit.birthdate = false;
+
+        renderFieldMessage(birthInput.parentElement, message);
+        return;
+    }
+
+    removeFieldMessage(birthInput.parentElement);
+}
+
+function validateBirthdateValue(birth) {
+    const value = birth.trim();
+
+    if(!/^[0-9]{8}$/.test(value)) {
+        return Message.page('birthFormat');
+    }
+
+    return null;
+}
+
+
+/* =================================================
     회원가입
 ==================================================*/
 function checkSignup() {
@@ -733,6 +778,43 @@ function checkSignup() {
     return Object.values(canSubmit).every(value => value === true);
 }
 
+
+/* =================================================
+    이름 검증
+==================================================*/
+function validateName(nameInput) {
+    const nameValue = nameInput.value;
+
+    const message = validateNameValue(nameValue);
+    if(message) {
+        canSubmit.name = false;
+
+        renderFieldMessage(nameInput.parentElement, message);
+        return;
+    }
+
+    canSubmit.name = true;
+    removeFieldMessage(nameInput.parentElement);
+}
+
+function validateNameValue(name) {
+    const value = name.trim();
+
+    if(!value) {
+        return Message.page('nameRequired');
+    }
+
+    const length = value.length;
+    if(length < 2 || length > 5) {
+        return Message.page('nameLength');
+    }
+
+    if(!/^[가-힣]{2,5}$/.test(value)) {
+        return Message.page('nameFormat');
+    }
+
+    return null;
+}
 
 /* =================================================
     API 통신
