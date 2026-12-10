@@ -171,7 +171,7 @@ function handleInputFocusOut(input) {
         validateConfirmPassword(input);
     }else if(input === signupElements.name) {
         validateName(input);
-    }else if(input == signupElements.birthdate) {
+    }else if(input === signupElements.birthdate) {
         validateBirthdate(input);
     }
 }
@@ -778,6 +778,29 @@ function checkSignup() {
     return Object.values(canSubmit).every(value => value === true);
 }
 
+async function submitForm() {
+    const request = getSignupRequest();
+
+    const response = await fetchSignup(request);
+}
+
+function getSignupRequest() {
+    return {
+        'username' : signupElements.username.value.trim(),
+        'password' : signupElements.password.value.trim(),
+        'name' : signupElements.name.value.trim(),
+        'birthdate' : signupElements.birthdate.value.trim(),
+        'email' : signupElements.email.value.trim(),
+        'gender' : getGender()
+    };
+}
+
+function getGender() {
+    return document.querySelector(
+        'input[name="gender"]:checked'
+    )?.value ?? 'n';
+}
+
 
 /* =================================================
     이름 검증
@@ -873,6 +896,19 @@ function fetchEmailCodeVerification(email, code) {
                 email: email,
                 code: code
             })
+        }
+    );
+}
+
+function fetchSignup(request) {
+    return fetch(
+        '/api/members/signup',
+        {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify(request),
         }
     );
 }
