@@ -2,7 +2,7 @@ package com.moneymanager.member.service.email.validation;
 
 import com.moneymanager.member.service.email.redis.EmailVerificationRedisService;
 import com.moneymanager.support.ApplicationExceptionAssert;
-import com.moneymanager.support.data.MemberTestData;
+import com.moneymanager.support.data.MemberData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -46,7 +46,7 @@ class EmailAuthValidatorTest {
 	@DisplayName("인증번호 검증")
 	class ValidateEmailCode {
 
-		String email = MemberTestData.DEFAULT_EMAIL;
+		String email = MemberData.EMAIL;
 
 		@ParameterizedTest
 		@NullAndEmptySource
@@ -111,7 +111,7 @@ class EmailAuthValidatorTest {
 		@DisplayName("저장된 인증번호와 일치하지 않으면 예외가 발생한다.")
 		void throwsException_whenCodeIsMismatch() {
 			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
+			String email = MemberData.EMAIL;
 
 			String inputCode= "654321";
 			String savedCode = "123456";

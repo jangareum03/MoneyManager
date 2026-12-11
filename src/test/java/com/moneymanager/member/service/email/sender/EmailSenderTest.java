@@ -1,7 +1,7 @@
 package com.moneymanager.member.service.email.sender;
 
 import com.moneymanager.support.ApplicationExceptionAssert;
-import com.moneymanager.support.data.MemberTestData;
+import com.moneymanager.support.data.MemberData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -69,7 +69,7 @@ class EmailSenderTest {
 	@DisplayName("인증번호 이메일을 발송한다.")
 	void sendsVerificationCode() throws MessagingException {
 		//given
-		String email = MemberTestData.DEFAULT_EMAIL;
+		String email = MemberData.EMAIL;
 		String code = "123456";
 
 		//when
@@ -106,7 +106,7 @@ class EmailSenderTest {
 	@DisplayName("메일 내용 설정 중 문제가 발생하면 예외가 발생한다.")
 	void throwsException_whenMimeMessageCreateFails() throws MessagingException {
 		//given
-		String email = MemberTestData.DEFAULT_EMAIL;
+		String email = MemberData.EMAIL;
 		String code = "123456";
 
 		MimeMessage message = spy(

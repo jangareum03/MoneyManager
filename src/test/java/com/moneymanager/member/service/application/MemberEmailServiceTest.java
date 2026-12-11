@@ -8,7 +8,7 @@ import com.moneymanager.member.service.email.redis.EmailVerificationRedisService
 import com.moneymanager.member.service.email.sender.EmailSender;
 import com.moneymanager.member.service.email.validation.EmailAuthValidator;
 import com.moneymanager.support.ApplicationExceptionAssert;
-import com.moneymanager.support.data.MemberTestData;
+import com.moneymanager.support.data.MemberData;
 import io.lettuce.core.RedisConnectionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +43,7 @@ import static org.mockito.Mockito.*;
 @DisplayName("회원 이메일 인증 흐름 테스트")
 class MemberEmailServiceTest {
 
-	private final String email = MemberTestData.DEFAULT_EMAIL;
+	private final String email = MemberData.EMAIL;
 	private final EmailSendRequest request = new EmailSendRequest(email);
 
 	@Mock
@@ -94,7 +94,7 @@ class MemberEmailServiceTest {
 		@DisplayName("발송 횟수 증가에 실패하면 이메일 발송을 하지 않는다.")
 		void doesNotProcess_whenRedisCallsFails() {
 			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
+			String email = MemberData.EMAIL;
 
 			willThrow(
 					new RedisConnectionException("Redis 연결 실패")
@@ -114,7 +114,7 @@ class MemberEmailServiceTest {
 		@DisplayName("이메일 발송 실패하면 발송 횟수 차감을 수행한다.")
 		void performsDecrement_whenSendFails() {
 			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
+			String email = MemberData.EMAIL;
 
 			willThrow(
 					new MailSendException("이메일 전송 실패")
@@ -137,7 +137,7 @@ class MemberEmailServiceTest {
 		@DisplayName("발송 횟수 차감 실패하면 예외가 발생한다.")
 		void throwsException_whenDecrementFails() {
 			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
+			String email = MemberData.EMAIL;
 
 			willThrow(
 					new MailSendException("이메일 전송 실패")
@@ -168,7 +168,7 @@ class MemberEmailServiceTest {
 		@DisplayName("인증번호가 일치하지 않으면 Redis에서 키 삭제를 실행하지 않는다.")
 		void doesNotDelete_whenCodeDoesNotMatch() {
 			//given
-			EmailCodeVerificationRequest request = new EmailCodeVerificationRequest(MemberTestData.DEFAULT_EMAIL, "123456");
+			EmailCodeVerificationRequest request = new EmailCodeVerificationRequest(MemberData.EMAIL, "123456");
 
 			willThrow(
 				new ApplicationException(MISMATCH, "error.member.emailCode.mismatch")
@@ -188,7 +188,7 @@ class MemberEmailServiceTest {
 		@DisplayName("인증번호가 일치하면 Redis에서 키 삭제를 실행한다.")
 		void deleteKey_whenCodeMatches() {
 			//given
-			EmailCodeVerificationRequest request = new EmailCodeVerificationRequest(MemberTestData.DEFAULT_EMAIL, "123456");
+			EmailCodeVerificationRequest request = new EmailCodeVerificationRequest(MemberData.EMAIL, "123456");
 
 			//when
 			assertThatCode(() -> target.verifyEmailCode(request))

@@ -8,7 +8,7 @@ import com.icegreen.greenmail.util.ServerSetupTest;
 import com.moneymanager.member.domain.dto.request.EmailCodeVerificationRequest;
 import com.moneymanager.member.domain.dto.request.EmailSendRequest;
 import com.moneymanager.support.ControllerIntegrationTest;
-import com.moneymanager.support.data.MemberTestData;
+import com.moneymanager.support.data.MemberData;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -66,15 +66,15 @@ class EmailVerificationApiControllerIT extends ControllerIntegrationTest {
 
 		final String URI = BASE_URI;
 
-		String redisKeyByCode = "email:verification:code:" + MemberTestData.DEFAULT_EMAIL;
-		String redisKeyBySend = "email:verification:send:" + MemberTestData.DEFAULT_EMAIL;
+		String redisKeyByCode = "email:verification:code:" + MemberData.EMAIL;
+		String redisKeyBySend = "email:verification:send:" + MemberData.EMAIL;
 
 		@Test
 		@DisplayName("이메일로 인증번호를 전송하고 Redis에 저장한다.")
 		void sendsCode_whenEmailExist() throws Exception {
 			//given
 			EmailSendRequest request =
-					new EmailSendRequest(MemberTestData.DEFAULT_EMAIL);
+					new EmailSendRequest(MemberData.EMAIL);
 
 			//when
 			mockMvc.perform(
@@ -118,9 +118,9 @@ class EmailVerificationApiControllerIT extends ControllerIntegrationTest {
 		void fails_whenLimitExceeded() throws Exception {
 			//given
 			EmailSendRequest request =
-					new EmailSendRequest(MemberTestData.DEFAULT_EMAIL);
+					new EmailSendRequest(MemberData.EMAIL);
 
-			String redisKeyByBlock = "email:verification:block:" + MemberTestData.DEFAULT_EMAIL;
+			String redisKeyByBlock = "email:verification:block:" + MemberData.EMAIL;
 
 			//when
 			mockMvc.perform(
@@ -156,7 +156,7 @@ class EmailVerificationApiControllerIT extends ControllerIntegrationTest {
 
 		final String URI = BASE_URI + "/confirmations";
 
-		final String email = MemberTestData.DEFAULT_EMAIL;
+		final String email = MemberData.EMAIL;
 		String verificationCode;
 
 		@BeforeEach

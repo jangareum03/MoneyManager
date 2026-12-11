@@ -5,7 +5,7 @@ import com.moneymanager.member.domain.dto.response.EmailAvailabilityResponse;
 import com.moneymanager.member.domain.dto.response.UsernameAvailabilityResponse;
 import com.moneymanager.member.service.validation.MemberDuplicateValidator;
 import com.moneymanager.member.service.validation.MemberFieldValidator;
-import com.moneymanager.support.data.MemberTestData;
+import com.moneymanager.support.data.MemberData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -67,7 +67,7 @@ class MemberInfoServiceTest {
         @DisplayName("사용 가능한 아이디면 사용 가능을 반환한다.")
         void returnsResponse_whenUsernameIsValid() {
         	//given
-            String username = MemberTestData.DEFAULT_USERNAME;
+            String username = MemberData.USERNAME;
 
             willDoNothing()
                     .given(fieldValidator)
@@ -90,7 +90,7 @@ class MemberInfoServiceTest {
         @DisplayName("이미 존재하는 아이디면 사용 불가를 반환한다.")
         void returnsResponse_whenUsernameIsDuplicate() {
             //given
-            String username = MemberTestData.DEFAULT_USERNAME;
+            String username = MemberData.USERNAME;
 
             willDoNothing()
                     .given(fieldValidator)
@@ -120,7 +120,7 @@ class MemberInfoServiceTest {
         @DisplayName("이메일이 유효하지 않으면 예외가 발생한다.")
         void throwsException_whenEmailIsValid() {
             //given
-            String email = MemberTestData.DEFAULT_EMAIL;
+            String email = MemberData.EMAIL;
 
             willThrow(ApplicationException.class)
                     .given(fieldValidator)
@@ -140,7 +140,7 @@ class MemberInfoServiceTest {
         @DisplayName("사용 가능한 이메일이면 사용 가능을 반환한다.")
         void returnsResponse_whenEmailIsValid() {
             //given
-            String email = MemberTestData.DEFAULT_EMAIL;
+            String email = MemberData.EMAIL;
 
             given(duplicateValidator.existsEmail(email))
                     .willReturn(false);
@@ -159,7 +159,7 @@ class MemberInfoServiceTest {
         @DisplayName("이미 존재하는 이메일이면 사용 불가를 반환한다.")
         void returnsResponse_whenEmailIsDuplicate() {
             //given
-            String email = MemberTestData.DEFAULT_EMAIL;
+            String email = MemberData.EMAIL;
 
             given(duplicateValidator.existsEmail(email))
                     .willReturn(true);

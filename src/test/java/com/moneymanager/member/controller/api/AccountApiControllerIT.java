@@ -1,7 +1,7 @@
 package com.moneymanager.member.controller.api;
 
 import com.moneymanager.support.ControllerIntegrationTest;
-import com.moneymanager.support.data.MemberTestData;
+import com.moneymanager.support.data.MemberData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -54,7 +54,7 @@ class AccountApiControllerIT extends ControllerIntegrationTest {
         @DisplayName("가입된 아이디는 200 상태코드와 사용 불가 응답을 반환한다.")
         void returns200_whenUsernameExists() throws Exception {
         	//given
-            String username = MemberTestData.DEFAULT_USERNAME;
+            String username = MemberData.USERNAME;
 
         	//when
             mockMvc.perform(
@@ -113,7 +113,7 @@ class AccountApiControllerIT extends ControllerIntegrationTest {
         @DisplayName("가입된 이메일은 200 상태코드와 사용 불가 응답을 반환한다.")
         void returns200_whenEmailExists() throws Exception {
             //given
-            String email = MemberTestData.DEFAULT_EMAIL;
+            String email = MemberData.EMAIL;
 
             //when
             mockMvc.perform(
