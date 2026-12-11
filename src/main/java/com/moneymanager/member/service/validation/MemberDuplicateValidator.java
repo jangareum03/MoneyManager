@@ -22,7 +22,7 @@ public class MemberDuplicateValidator {
 
     @WorkStep("아이디 존재여부 검사")
     public boolean existsUsername(String username) {
-        return memberRepository.existsByUsername(username) == 1;
+        return memberRepository.existsByUsername(username);
     }
 
     @WorkStep("이메일 존재여부 검사")
