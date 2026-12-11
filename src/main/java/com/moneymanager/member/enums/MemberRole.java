@@ -2,6 +2,8 @@ package com.moneymanager.member.enums;
 
 import lombok.Getter;
 
+import java.util.Arrays;
+
 /**
  * <p>
  * 패키지이름   : com.moneymanager.member.enums<br>
@@ -20,6 +22,15 @@ public enum MemberRole {
 
 	MemberRole(String role) {
 		this.role = role;
+	}
+
+	public static MemberRole from(String role) {
+		return Arrays.stream(MemberRole.values())
+				.filter(values -> values.role.equals(role))
+				.findFirst()
+				.orElseThrow(
+						() -> new IllegalArgumentException("잘못된 권한입니다: " + role)
+				);
 	}
 
 }

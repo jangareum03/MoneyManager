@@ -2,6 +2,8 @@ package com.moneymanager.member.enums;
 
 import lombok.Getter;
 
+import java.util.Arrays;
+
 /**
  * <p>
  * 패키지이름   : com.moneymanager.member.enums<br>
@@ -24,4 +26,12 @@ public enum Gender {
 		this.value = value;
 	}
 
+	public static Gender from(String gender) {
+		return Arrays.stream(Gender.values())
+				.filter(g -> g.value.equals(gender))
+				.findFirst()
+				.orElseThrow(
+						() -> new IllegalArgumentException("잘못된 회원 성별입니다: " + gender)
+				);
+	}
 }

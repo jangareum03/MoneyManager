@@ -2,7 +2,9 @@ package com.moneymanager.member.repository;
 
 import com.moneymanager.member.entity.Member;
 import com.moneymanager.member.enums.MemberColumn;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.moneymanager.member.repository.sql.MemberSql;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
@@ -19,33 +21,36 @@ import javax.sql.DataSource;
 @Repository
 public class MemberRepository {
 
-    private final JdbcTemplate jdbcTemplate;
+    private final NamedParameterJdbcTemplate jdbcTemplate;
 
     public MemberRepository(DataSource dataSource) {
-        this.jdbcTemplate = new JdbcTemplate(dataSource);
+        this.jdbcTemplate = new NamedParameterJdbcTemplate(dataSource);
     }
 
-    public Integer existsByUsername(String username) {
-        String sql = """
-                SELECT
-                    CASE
-                        WHEN EXISTS(
-                            SELECT 1
-                            FROM member
-                            WHERE username = ?
-                        )
-                        THEN 1
-                        ELSE 0
-                    END AS isExist
-                FROM dual
-                """;
+    public void insert(Member member) {
+        MapSqlParameterSource params = new MapSqlParameterSource();
+        params.addValue("id", member.getId());
+        params.addValue("memberNum", member.getMemberNum().getValue());
+        params.addValue("userName", member.getUserName());
+        params.addValue("password", member.getPassword());
+        params.addValue("name", member.getName());
+        params.addValue("email", member.getEmail());
+        params.addValue("birthDate", member.getBirthDate());
+
+        jdbcTemplate.update(MemberSql.INSERT, params);
+    }
 
     public boolean existsByUsername(String username) {
-        return jdbcTemplate.queryForObject(MemberSql.existsBy(MemberColumn.USERNAME), Integer.class, username) == 1;
-    }
+        MapSqlParameterSource params = new MapSqlParameterSource();
+        params.addValue("value", username);
 
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(MemberSql.existsBy(MemberColumn.USERNAME), params, Boolean.class));
+    }
     public boolean existsByEmail(String email) {
-        return jdbcTemplate.queryForObject(MemberSql.existsBy(MemberColumn.EMAIL), Integer.class, email) == 1;
+        MapSqlParameterSource params = new MapSqlParameterSource();
+        params.addValue("value", email);
+
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(MemberSql.existsBy(MemberColumn.EMAIL), params, Boolean.class));
     }
 
 }
