@@ -1,14 +1,14 @@
 package com.moneymanager.member.repository;
 
-
 import com.moneymanager.support.RepositoryIntegrationTest;
-import com.moneymanager.support.data.MemberTestData;
+import com.moneymanager.support.data.MemberData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,6 +24,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @Transactional
 @DisplayName("MemberRepository 테스트")
+@Sql(scripts = {
+        "/sql/clear-test.sql",
+        "/sql/member-test-data.sql"
+})
 class MemberRepositoryIT extends RepositoryIntegrationTest {
 
     @Autowired
@@ -34,27 +38,27 @@ class MemberRepositoryIT extends RepositoryIntegrationTest {
     class ExistsUsernameTest {
 
         @Test
-        @DisplayName("가입된 아이디면 1을 반환한다.")
-        void returnsOne_whenUsernameExist() {
+        @DisplayName("가입된 아이디면 true를 반환한다.")
+        void returnsTrue_whenUsernameExist() {
         	//given
-            String username = MemberTestData.DEFAULT_USERNAME;
+            String username = MemberData.USERNAME;
 
         	//when
-            Integer result = target.existsByUsername(username);
+            boolean result = target.existsByUsername(username);
 
         	//then
-            assertThat(result).isEqualTo(1);
+            assertThat(result).isTrue();
         }
         
         @ParameterizedTest
         @ValueSource(strings = {"test", "test12", "no-username"})
-        @DisplayName("가입된 아이디가 아니면 0을 반환한다.")
-        void returnZero_whenUsernameDoesNotExist(String username) {
+        @DisplayName("가입된 아이디가 아니면 false를 반환한다.")
+        void returnFalse_whenUsernameDoesNotExist(String username) {
             //when
-            Integer result = target.existsByUsername(username);
+            boolean result = target.existsByUsername(username);
 
             //then
-            assertThat(result).isEqualTo(0);
+            assertThat(result).isFalse();
         }
 
     }
@@ -67,7 +71,7 @@ class MemberRepositoryIT extends RepositoryIntegrationTest {
         @DisplayName("가입된 이메일이면 1을 반환한다.")
         void returnsOne_whenEmailExist() {
         	//given
-            String email = MemberTestData.DEFAULT_EMAIL;
+            String email = MemberData.EMAIL;
 
         	//when
             Integer result = target.existsByEmail(email);

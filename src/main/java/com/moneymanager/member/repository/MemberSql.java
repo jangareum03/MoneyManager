@@ -1,5 +1,7 @@
 package com.moneymanager.member.repository;
 
+import com.moneymanager.member.enums.MemberColumn;
+
 /**
  * <p>
  * 패키지이름   : com.moneymanager.member.repository<br>
@@ -36,12 +38,12 @@ public final class MemberSql {
 					)
 					THEN 1
 					ELSE 0
-				ELSE
+				END
 			FROM dual
 			""";
 
-	public static String existsBy(String columnName) {
-		return EXISTS.formatted(columnName);
+	public static String existsBy(MemberColumn column) {
+		return EXISTS.formatted(column.getColumnName());
 	}
 
 }

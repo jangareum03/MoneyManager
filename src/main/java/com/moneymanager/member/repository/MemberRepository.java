@@ -1,5 +1,7 @@
 package com.moneymanager.member.repository;
 
+import com.moneymanager.member.entity.Member;
+import com.moneymanager.member.enums.MemberColumn;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -11,7 +13,7 @@ import javax.sql.DataSource;
  * 파일이름       : MemberRepository<br>
  * 작성자          : areum Jang<br>
  * 생성날짜       : 2026-08-11<br>
- * 역할             : 회원 테이블(MEMBER) 데이터를 조작
+ * 역할             : 회원 테이블(tb_member) 데이터를 조작
  * </p>
  */
 @Repository
@@ -38,7 +40,8 @@ public class MemberRepository {
                 FROM dual
                 """;
 
-        return jdbcTemplate.queryForObject(sql, Integer.class, username);
+    public boolean existsByUsername(String username) {
+        return jdbcTemplate.queryForObject(MemberSql.existsBy(MemberColumn.USERNAME), Integer.class, username) == 1;
     }
 
     public Integer existsByEmail(String email) {
