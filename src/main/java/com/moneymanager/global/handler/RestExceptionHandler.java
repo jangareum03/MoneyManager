@@ -2,6 +2,7 @@ package com.moneymanager.global.handler;
 
 import com.moneymanager.global.annotation.ApiController;
 import com.moneymanager.global.dto.ApiResponse;
+import com.moneymanager.global.dto.FieldError;
 import com.moneymanager.global.exception.ApplicationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
@@ -9,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -28,19 +30,32 @@ public class RestExceptionHandler {
 
     @ExceptionHandler(ApplicationException.class)
     public ResponseEntity<ApiResponse<Object>> handleApplicationException(ApplicationException e, Locale locale) {
-        String message = e.getMessageKey() == null
-                ? null
-                : messageSource.getMessage(
-                e.getMessageKey(),
-                null,
-                locale
-        );
+        ApiResponse<Object> response =
+                e.getFieldErrors().isEmpty()
+                ? ApiResponse.failure(e.getErrorCode(), getMessage(e.getMessageKey(), locale))
+                : ApiResponse.validateFailure(e.getErrorCode(), getMessage(e.getMessageKey(), locale), getFieldErrors(e.getFieldErrors(), locale));
+
 
         return ResponseEntity
                 .status(e.getErrorCode().getStatus())
-                .body(
-                        ApiResponse.failure(e.getErrorCode(), message)
-                );
+                .body(response);
+    }
+
+    private String getMessage(String messageKey, Locale locale) {
+        if(messageKey == null) {
+            return null;
+        }
+
+        return messageSource.getMessage(messageKey, null, locale);
+    }
+
+    private List<FieldError> getFieldErrors(List<FieldError> errors, Locale locale) {
+        return errors.stream()
+                .map(error -> new FieldError(
+                        error.field(),
+                        getMessage(error.message(), locale)
+                ))
+                .toList();
     }
 
 }

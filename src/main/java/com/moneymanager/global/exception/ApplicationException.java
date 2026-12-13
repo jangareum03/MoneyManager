@@ -1,7 +1,10 @@
 package com.moneymanager.global.exception;
 
+import com.moneymanager.global.dto.FieldError;
 import com.moneymanager.global.enums.ErrorCode;
 import lombok.Getter;
+
+import java.util.List;
 
 /**
  * <p>
@@ -17,10 +20,12 @@ public class ApplicationException extends RuntimeException {
 
 	private final ErrorCode errorCode;									//에러코드
 	private final String messageKey;										//메시지 키
+	private final List<FieldError> fieldErrors;						//필드 오류
 
 	public ApplicationException(ErrorCode errorCode, String messageKey) {
 		this.errorCode = errorCode;
 		this.messageKey = messageKey;
+		this.fieldErrors = List.of();
 	}
 
 	public ApplicationException(ErrorCode errorCode, String messageKey, Throwable cause) {
@@ -28,6 +33,13 @@ public class ApplicationException extends RuntimeException {
 
 		this.errorCode = errorCode;
 		this.messageKey = messageKey;
+		this.fieldErrors = List.of();
+	}
+
+	public ApplicationException(ErrorCode errorCode, String messageKey, List<FieldError> fieldErrors) {
+		this.errorCode = errorCode;
+		this.messageKey = messageKey;
+		this.fieldErrors = fieldErrors;
 	}
 
 }
