@@ -1,19 +1,37 @@
 package com.moneymanager.member.service.application;
 
+import com.moneymanager.global.dto.FieldError;
+import com.moneymanager.global.enums.ErrorCode;
 import com.moneymanager.global.exception.ApplicationException;
+import com.moneymanager.member.domain.dto.request.MemberCreateRequest;
 import com.moneymanager.member.domain.dto.response.EmailAvailabilityResponse;
 import com.moneymanager.member.domain.dto.response.UsernameAvailabilityResponse;
+import com.moneymanager.member.entity.Member;
+import com.moneymanager.member.entity.MemberDetail;
+import com.moneymanager.member.enums.Gender;
+import com.moneymanager.member.repository.MemberDetailRepository;
+import com.moneymanager.member.repository.MemberRepository;
 import com.moneymanager.member.service.validation.MemberDuplicateValidator;
 import com.moneymanager.member.service.validation.MemberFieldValidator;
+import com.moneymanager.member.service.validation.MemberRegistrationValidator;
+import com.moneymanager.support.ApplicationExceptionAssert;
 import com.moneymanager.support.data.MemberData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.List;
+
+import static com.moneymanager.global.enums.ErrorCode.CONSTRAINT_VIOLATION;
+import static com.moneymanager.global.enums.ErrorCode.REQUIRED_VALUE;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -28,6 +46,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
  * </p>
  */
 @ExtendWith(MockitoExtension.class)
+@DisplayName("MemberInfoService 단위 테스트")
 class MemberInfoServiceTest {
 
     @Mock
@@ -35,6 +54,18 @@ class MemberInfoServiceTest {
 
     @Mock
     private MemberDuplicateValidator duplicateValidator;
+
+    @Mock
+    private MemberRegistrationValidator registrationValidator;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private MemberRepository memberRepository;
+
+    @Mock
+    private MemberDetailRepository memberDetailRepository;
 
     @InjectMocks
     private MemberInfoService target;
@@ -172,6 +203,138 @@ class MemberInfoServiceTest {
             assertThat(result)
                     .isNotNull()
                     .hasFieldOrPropertyWithValue("available", false);
+        }
+
+    }
+
+
+    @Nested
+    @DisplayName("회원가입 메서드는")
+    class Register {
+
+        @Test
+        @DisplayName("회원가입 흐름 순서대로 기능를 호출한다.")
+        void callsOrder_whenRequestIsValid() {
+        	//given
+            MemberCreateRequest request = new MemberCreateRequest(
+                    MemberData.USERNAME,
+                    MemberData.PASSWORD,
+                    MemberData.NAME,
+                    "19950101",
+                    MemberData.EMAIL,
+                    Gender.NORMAL.getValue()
+            );
+
+        	//when
+            assertThatCode(() -> target.register(request))
+                    .doesNotThrowAnyException();
+
+        	//then
+            InOrder order = inOrder(registrationValidator, passwordEncoder, memberRepository, memberDetailRepository);
+
+            order.verify(registrationValidator).validateSignup(request);
+            order.verify(passwordEncoder).encode(request.password());
+            order.verify(memberRepository).insert(any(Member.class));
+            order.verify(memberDetailRepository).insert(any(MemberDetail.class));
+        }
+
+        @Test
+        @DisplayName("비밀번호는 암호화처리되어 저장된다.")
+        void savesEncodePassword() {
+        	//given
+            MemberCreateRequest request = new MemberCreateRequest(
+                    MemberData.USERNAME,
+                    MemberData.PASSWORD,
+                    MemberData.NAME,
+                    "19950101",
+                    MemberData.EMAIL,
+                    Gender.NORMAL.getValue()
+            );
+
+            //when
+            assertThatCode(() -> target.register(request))
+                    .doesNotThrowAnyException();
+
+        	//then
+        	ArgumentCaptor<Member> captor = ArgumentCaptor.forClass(Member.class);
+
+            verify(memberRepository).insert(captor.capture());
+
+            Member savedMember = captor.getValue();
+
+            assertThat(savedMember.getPassword()).isNotEqualTo(request.password());
+        }
+
+        @Test
+        @DisplayName("요청이 문제라면 그 후 기능을 호출하지 않는다.")
+        void doesNotProceed_whenRequestIsInvalid() {
+        	//given
+            MemberCreateRequest request = new MemberCreateRequest(
+                    MemberData.USERNAME,
+                    MemberData.PASSWORD,
+                    MemberData.NAME,
+                    "19950101",
+                    MemberData.EMAIL,
+                    Gender.NORMAL.getValue()
+            );
+
+            willThrow(
+                    new ApplicationException(
+                            ErrorCode.REQUIRED_VALUE,
+                            "error.signup.validation",
+                            List.of(
+                                    new FieldError("username", "error.member.username.duplicate"),
+                                    new FieldError("email", "error.member.email.required")
+                            )
+                    )
+            )
+                    .given(registrationValidator)
+                            .validateSignup(request);
+
+        	//when
+            Throwable throwable = catchThrowable(() -> target.register(request));
+
+        	//then
+            ApplicationExceptionAssert.assertThatApplicationException(throwable)
+                    .hasErrorCode(REQUIRED_VALUE)
+                    .hasMessageKey("error.signup.validation")
+                    .hasFieldErrorCount(2)
+                    .hasFieldError("username")
+                    .hasFieldError("email");
+
+            verifyNoInteractions(passwordEncoder);
+            verifyNoInteractions(memberRepository);
+            verifyNoInteractions(memberDetailRepository);
+        }
+
+        @Test
+        @DisplayName("제약 조건에 위배되면 예외가 발생한다.")
+        void throwsException_whenDuplicationValue() {
+        	//given
+            MemberCreateRequest request = new MemberCreateRequest(
+                    MemberData.USERNAME,
+                    MemberData.PASSWORD,
+                    MemberData.NAME,
+                    "19950101",
+                    MemberData.EMAIL,
+                    Gender.NORMAL.getValue()
+            );
+
+            willThrow(
+                    new DuplicateKeyException("회원번호 중복 예외")
+            )
+                    .given(memberRepository)
+                    .insert(any(Member.class));
+
+        	//when
+            Throwable throwable =  catchThrowable(() -> target.register(request));
+
+        	//then
+        	ApplicationExceptionAssert.assertThatApplicationException(throwable)
+                    .hasErrorCode(CONSTRAINT_VIOLATION)
+                    .hasMessageKey("error.signup.failed");
+
+            verifyNoInteractions(memberDetailRepository);
         }
 
     }

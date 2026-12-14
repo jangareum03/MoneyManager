@@ -4,9 +4,9 @@ import com.moneymanager.support.ApplicationExceptionAssert;
 import com.moneymanager.support.stream.StringTestStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.*;
-import org.springframework.security.core.parameters.P;
 
 import java.util.stream.Stream;
 
@@ -137,6 +137,456 @@ class MemberFieldValidatorTest {
         }
 
     }
+
+    @Nested
+    @DisplayName("비밀번호 검증 메서드에서")
+    class Password {
+
+        @ParameterizedTest
+        @MethodSource("validPasswords")
+        @DisplayName("올바른 비밀번호는 검증을 통과한다.")
+        void validates_whenPasswordIsValid(String password) {
+        	//when
+            assertThatCode(() -> target.validatePassword(password))
+                    .doesNotThrowAnyException();
+        }
+
+        static Stream<Arguments> validPasswords() {
+            return Stream.of(
+               Arguments.of(
+                       named("영어와 숫자 조합으로 8글자(최소)", "applE123")
+               ),
+                Arguments.of(
+                        named("영어와 특수문자 조합으로 8글자(최소)", "Pass!%##")
+                ),
+                Arguments.of(
+                        named("영어, 숫자, 특수문자 조합으로 20글자(최대)", "Pass1234^*".repeat(2))
+                )
+            );
+        }
+        
+        @Nested
+        @DisplayName("필수값 검증은")
+        class Required {
+
+            @ParameterizedTest
+            @NullAndEmptySource
+            @MethodSource("com.moneymanager.support.stream.StringTestStream#blankStrings")
+            @DisplayName("null이거나 비어있으면 예외가 발생한다.")
+            void throwsException_whenPasswordIsNullOrBlank(String password) {
+                //when
+                Throwable throwable = catchThrowable(() -> target.validatePassword(password));
+
+                //then
+                ApplicationExceptionAssert.assertThatApplicationException(throwable)
+                        .hasErrorCode(REQUIRED_VALUE)
+                        .hasMessageKey("error.member.password.required");
+            }
+            
+        }
+        
+        @Nested
+        @DisplayName("길이 검증은")
+        class Length {
+            
+            @ParameterizedTest
+			@MethodSource("invalidMinLength")
+            @DisplayName("최소 길이 미만이면 예외가 발생한다.")
+            void throwsException_whenPasswordBelowMinLength(String password) {
+            	//when
+				Throwable throwable = catchThrowable(() -> target.validatePassword(password));
+            	
+            	//then
+				ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(INVALID_LENGTH)
+						.hasMessageKey("error.member.password.length");
+            }
+
+			static Stream<Arguments> invalidMinLength() {
+				return Stream.of(
+						Arguments.of(
+								named("6길이 비밀번호", "Pass12")
+						),
+						Arguments.of(
+								named("7길이 비밀번호", "Pass12!")
+						)
+				);
+			}
+
+            @ParameterizedTest
+			@MethodSource("invalidMaxLength")
+            @DisplayName("최대 길이를 초과하면 예외가 발생한다.")
+            void throwsException_whenPasswordExceedsMaxLength(String password) {
+                //when
+				Throwable throwable = catchThrowable(() -> target.validatePassword(password));
+
+                //then
+				ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(INVALID_LENGTH)
+						.hasMessageKey("error.member.password.length");
+            }
+
+			static Stream<Arguments> invalidMaxLength() {
+				return Stream.of(
+						Arguments.of(
+								named("21길이 비밀번호", "Pass12!".repeat(3))
+						),
+						Arguments.of(
+								named("22길이 비밀번호", "Pass12!")
+						)
+				);
+			}
+            
+        }
+        
+        @Nested
+        @DisplayName("형식 검증은")
+        class Format {
+            
+            @ParameterizedTest
+			@MethodSource
+            @DisplayName("영문자만 있으면 예외가 발생한다.")
+            void throwsException_whenPasswordContainsOnlyLetters(String password) {
+            	//when
+				Throwable throwable = catchThrowable(() -> target.validatePassword(password));
+            	
+            	//then
+            	ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(INVALID_FORMAT)
+						.hasMessageKey("error.member.password.format");
+            }
+
+			static Stream<Arguments> throwsException_whenPasswordContainsOnlyLetters() {
+				return Stream.of(
+						Arguments.of(
+								named("8길이 비밀번호", "a".repeat(8))
+						),
+						Arguments.of(
+								named("20길이 비밀번호", "Pass".repeat(5))
+						)
+				);
+			}
+            
+            @ParameterizedTest
+			@MethodSource
+            @DisplayName("숫자만 있으면 예외가 발생한다.")
+            void throwsException_whenPasswordContainsOnlyNumbers(String password) {
+				//when
+				Throwable throwable = catchThrowable(() -> target.validatePassword(password));
+
+				//then
+				ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(INVALID_FORMAT)
+						.hasMessageKey("error.member.password.format");
+            }
+
+			static Stream<Arguments> throwsException_whenPasswordContainsOnlyNumbers() {
+				return Stream.of(
+						Arguments.of(
+								named("8길이 비밀번호", "1".repeat(8))
+						),
+						Arguments.of(
+								named("20길이 비밀번호", "12345".repeat(4))
+						)
+				);
+			}
+
+            @ParameterizedTest
+			@MethodSource
+            @DisplayName("허용하는 문자 외 다른 문자가 포함되면 예외가 발생한다.")
+            void throwsException_whenPasswordContainsDisallowedCharacters(String password) {
+				//when
+				Throwable throwable = catchThrowable(() -> target.validatePassword(password));
+
+				//then
+				ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(INVALID_FORMAT)
+						.hasMessageKey("error.member.password.format");
+            }
+
+			static Stream<Arguments> throwsException_whenPasswordContainsDisallowedCharacters() {
+				return Stream.of(
+						Arguments.of(
+								named("한글이 포함된 비밀번호", "Pass12!!" + "가")
+						),
+						Arguments.of(
+								named("한자가 포함된 비밀번호", "Pass12##" + "家")
+						)
+				);
+			}
+
+			@ParameterizedTest
+			@MethodSource
+            @DisplayName("허용된 특수문자 말고 다른 문자가 포함되면 예외가 발생한다.")
+            void throwsException_whenPasswordContainsDisallowedSpecialCharacters(String password) {
+				//when
+				Throwable throwable = catchThrowable(() -> target.validatePassword(password));
+
+				//then
+				ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(INVALID_FORMAT)
+						.hasMessageKey("error.member.password.format");
+            }
+
+			static Stream<Arguments> throwsException_whenPasswordContainsDisallowedSpecialCharacters() {
+				return Stream.of(
+						Arguments.of(
+								named("기본 특수문자가 포함된 비밀번호", "Pass12!!" + "&")
+						),
+						Arguments.of(
+								named("이모지가 포함된 비밀번호", "Pass12##" + "😋")
+						)
+				);
+			}
+
+        }
+
+    }
+
+
+	@Nested
+	@DisplayName("이름 검증 메서드에서")
+	class Name {
+
+		@ParameterizedTest
+		@MethodSource
+		@DisplayName("올바른 이름은 검증을 통과한다.")
+		void validates_whenValueIsValid(String value) {
+			//when
+			assertThatCode(() -> target.validateName(value))
+					.doesNotThrowAnyException();
+		}
+
+		static Stream<Arguments> validates_whenValueIsValid() {
+			return Stream.of(
+					Arguments.of(
+							named("한글 2글자(최소)", "길동")
+					),
+					Arguments.of(
+							named("한글 3글자", "홍길동")
+					),
+					Arguments.of(
+							named("한글 5글자(최대)", "이름입니다")
+					)
+			);
+		}
+
+		@Nested
+		@DisplayName("필수값 검증은")
+		class Required {
+
+			@ParameterizedTest
+			@NullAndEmptySource
+			@MethodSource("com.moneymanager.support.stream.StringTestStream#blankStrings")
+			@DisplayName("null이거나 비어있으면 예외가 발생한다.")
+			void throwsException_whenValueIsNullOrBlank(String password) {
+				//when
+				Throwable throwable = catchThrowable(() -> target.validateName(password));
+
+				//then
+				ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(REQUIRED_VALUE)
+						.hasMessageKey("error.member.name.required");
+			}
+
+		}
+
+		@Nested
+		@DisplayName("길이 검증은")
+		class Length {
+
+			@Test
+			@DisplayName("최소 길이 미만이면 예외가 발생한다.")
+			void throwsException_whenNameBelowMinLength() {
+				//when
+				Throwable throwable = catchThrowable(() -> target.validateName("김"));
+
+				//then
+				ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(INVALID_LENGTH)
+						.hasMessageKey("error.member.name.length");
+			}
+
+			@ParameterizedTest
+			@MethodSource
+			@DisplayName("최대 길이를 초과하면 예외가 발생한다.")
+			void throwsException_whenValueExceedsMaxLength(String value) {
+				//when
+				Throwable throwable = catchThrowable(() -> target.validateName(value));
+
+				//then
+				ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(INVALID_LENGTH)
+						.hasMessageKey("error.member.name.length");
+			}
+
+			static Stream<Arguments> throwsException_whenValueExceedsMaxLength() {
+				return Stream.of(
+						Arguments.of(
+								named("6길이 이름", "홍길동".repeat(2))
+						),
+						Arguments.of(
+								named("7길이 이름", "가나다라마바사")
+						)
+				);
+			}
+
+		}
+
+		@Nested
+		@DisplayName("형식 검증은")
+		class Format {
+
+			@ParameterizedTest
+			@MethodSource
+			@DisplayName("허용하는 문자 외 다른 문자가 포함되면 예외가 발생한다.")
+			void throwsException_whenValueContainsDisallowedCharacters(String value) {
+				//when
+				Throwable throwable = catchThrowable(() -> target.validateName(value));
+
+				//then
+				ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(INVALID_FORMAT)
+						.hasMessageKey("error.member.name.format");
+			}
+
+			static Stream<Arguments> throwsException_whenValueContainsDisallowedCharacters() {
+				return Stream.of(
+						Arguments.of(
+								named("영어가 포함된 이름", "한글a")
+						),
+						Arguments.of(
+								named("한자가 포함된 이름", "金철수")
+						),
+						Arguments.of(
+								named("숫자가 포함된 이름", "1철수")
+						),
+						Arguments.of(
+								named("특수문자가 포함된 이름", "#철수")
+						)
+				);
+			}
+
+		}
+
+	}
+
+
+	@Nested
+	@DisplayName("생년월일 검증 메서드는")
+	class Birthdate {
+
+		@ParameterizedTest
+		@MethodSource
+		@DisplayName("올바른 날짜는 검증을 통과한다.")
+		void validates_whenValueIsValid(String value) {
+			//when
+			assertThatCode(() -> target.validateBirthDate(value))
+					.doesNotThrowAnyException();
+		}
+
+		static Stream<Arguments> validates_whenValueIsValid() {
+			return Stream.of(
+					Arguments.of(
+							named("1800년대 연초", "18000101")
+					),
+					Arguments.of(
+							named("1900년대 6월 15일", "19200615")
+					),
+					Arguments.of(
+							named("2000년대 10월 22일 ", "20151022")
+					),
+					Arguments.of(
+							named("3000년대 연말", "39991231")
+					)
+			);
+		}
+
+		@Nested
+		@DisplayName("길이 검증은")
+		class Length {
+
+			@ParameterizedTest
+			@MethodSource
+			@DisplayName("허용된 길이가 아니면 예외가 발생한다.")
+			void throwsException_whenValueOutOfLength(String value) {
+				//when
+				Throwable throwable = catchThrowable(() -> target.validateBirthDate(value));
+
+				//then
+				ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(INVALID_LENGTH)
+						.hasMessageKey("error.member.birthdate.format");
+			}
+
+			static Stream<Arguments> throwsException_whenValueOutOfLength() {
+				return Stream.of(
+						Arguments.of(
+								named("7글자 날짜", "1990111")
+						),
+						Arguments.of(
+								named("9글자 날짜", "123401011")
+						)
+				);
+			}
+
+		}
+
+		@Nested
+		@DisplayName("형식 검증은")
+		class Format {
+
+			@ParameterizedTest
+			@MethodSource
+			@DisplayName("월이 잘못된 값이면 예외가 발생한다.")
+			void throwsException_whenMonthIsInvalid(String value) {
+				//when
+				Throwable throwable = catchThrowable(() -> target.validateBirthDate(value));
+
+				//then
+				ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(INVALID_FORMAT)
+						.hasMessageKey("error.member.birthdate.format");
+			}
+
+			static Stream<Arguments> throwsException_whenMonthIsInvalid() {
+				return Stream.of(
+						Arguments.of(
+								named("월이 0월인 날짜", "19950001")
+						),
+						Arguments.of(
+								named("월이 13월인 날짜", "19951301")
+						)
+				);
+			}
+
+			@ParameterizedTest
+			@MethodSource
+			@DisplayName("일이 잘못된 값이면 예외가 발생한다.")
+			void throwsException_whenDayIsInvalid(String value) {
+				//when
+				Throwable throwable = catchThrowable(() -> target.validateBirthDate(value));
+
+				//then
+				ApplicationExceptionAssert.assertThatApplicationException(throwable)
+						.hasErrorCode(INVALID_FORMAT)
+						.hasMessageKey("error.member.birthdate.format");
+			}
+
+			static Stream<Arguments> throwsException_whenDayIsInvalid() {
+				return Stream.of(
+						Arguments.of(
+								named("일이 0일인 날짜", "19950100")
+						),
+						Arguments.of(
+								named("일이 32일인 날짜", "19951332")
+						)
+				);
+			}
+
+		}
+
+	}
 
 
     @Nested
