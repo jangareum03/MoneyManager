@@ -109,12 +109,26 @@ public class EmailVerificationRedisService {
 		return redisRepository.getValue(getCodeKey(email));
 	}
 
+	@WorkStep("인증토큰 조회")
+	public boolean existsVerificationToken(String email) {
+		return redisRepository.exists(getTokenKey(email));
+	}
+
 	@WorkStep("인증코드 삭제")
 	public void deleteCodeKey(String email) {
 		boolean deleted = redisRepository.delete(getCodeKey(email));
 
 		if(!deleted) {
 			log.debug("Redis 키 삭제 대상 없음 - key={}", maskEmail(email));
+		}
+	}
+
+	@WorkStep("인증토큰 삭제")
+	public void deleteVerificationToken(String email) {
+		boolean deleted = redisRepository.delete(getTokenKey(email));
+
+		if(!deleted) {
+			log.debug("Redis 인증토큰 없어 삭제 불가 - key={}", maskEmail(email));
 		}
 	}
 

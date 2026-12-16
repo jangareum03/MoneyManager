@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 @Getter
 public enum ErrorCode {
 	/** 요청 오류 **/
+	REQUIRED_NOT_EXIST("001", "요청객체 없음", HttpStatus.BAD_REQUEST),
 	REQUIRED_VALUE("002", "필수값 누락",  HttpStatus.BAD_REQUEST),
 	INVALID_FORMAT("003", "형식 불일치", HttpStatus.BAD_REQUEST),
 	INVALID_LENGTH("006", "허용길이 초과",  HttpStatus.BAD_REQUEST),

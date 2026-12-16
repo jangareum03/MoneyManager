@@ -13,6 +13,7 @@ import com.moneymanager.member.entity.MemberDetail;
 import com.moneymanager.member.enums.Gender;
 import com.moneymanager.member.repository.MemberDetailRepository;
 import com.moneymanager.member.repository.MemberRepository;
+import com.moneymanager.member.service.email.redis.EmailVerificationRedisService;
 import com.moneymanager.member.service.validation.MemberDuplicateValidator;
 import com.moneymanager.member.service.validation.MemberFieldValidator;
 import com.moneymanager.member.service.validation.MemberRegistrationValidator;
@@ -22,6 +23,8 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import static com.moneymanager.global.enums.ErrorCode.REQUIRED_NOT_EXIST;
 
 
 /**
@@ -37,6 +40,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class MemberInfoService {
+
+    private final EmailVerificationRedisService verificationRedisService;
 
     private final MemberFieldValidator fieldValidator;
     private final MemberDuplicateValidator duplicateValidator;
@@ -70,6 +75,15 @@ public class MemberInfoService {
         //요청값 검증
         registrationValidator.validateSignup(request);
 
+        //이메일 인증완료 확인
+        boolean existsToken = verificationRedisService.existsVerificationToken(request.email());
+        if(!existsToken) {
+            throw new ApplicationException(
+                    REQUIRED_NOT_EXIST,
+                    "error.signup.failed"
+            );
+        }
+
         //비밀번호 암호화
         String encodePassword = passwordEncoder.encode(request.password());
 
@@ -81,6 +95,9 @@ public class MemberInfoService {
 
         //회원저장
         saveMember(member, detail);
+
+        //인증토큰 삭제
+        verificationRedisService.deleteVerificationToken(request.email());
     }
 
     private void saveMember(Member member, MemberDetail memberDetail) {
