@@ -8,7 +8,9 @@ import com.moneymanager.member.enums.Gender;
 import com.moneymanager.member.repository.MemberDetailRepository;
 import com.moneymanager.member.repository.mapper.MemberDetailRowMapper;
 import com.moneymanager.member.repository.mapper.MemberRowMapper;
+import com.moneymanager.member.service.email.redis.EmailVerificationRedisService;
 import com.moneymanager.support.data.MemberData;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -51,12 +53,24 @@ class MemberInfoServiceIT {
 	@Autowired
 	private NamedParameterJdbcTemplate jdbcTemplate;
 
+	@Autowired
+	private EmailVerificationRedisService verificationRedisService;
+
 	@SpyBean
 	private MemberDetailRepository memberDetailRepository;
 
 	@Nested
 	@DisplayName("회원가입 메서드는")
 	class Register {
+
+		@BeforeEach
+		void setUp() {
+			//기존 인증토큰 삭제
+			verificationRedisService.deleteVerificationToken(MemberData.EMAIL);
+
+			//인증토큰 저장
+			verificationRedisService.saveVerificationToken(MemberData.EMAIL);
+		}
 
 		@Test
 		@Transactional
@@ -96,6 +110,9 @@ class MemberInfoServiceIT {
 
 			assertThat(savedDetail).isNotNull();
 			assertThat(savedDetail.getGender()).isEqualTo(Gender.from(request.gender()));
+
+			//인증토큰 삭제 확인
+			assertThat(verificationRedisService.existsVerificationToken(savedMember.getEmail())).isFalse();
 		}
 
 		@Sql(scripts = {
@@ -127,6 +144,9 @@ class MemberInfoServiceIT {
 			);
 
 			assertThat(countMember).isEqualTo(1);
+
+			//인증토큰 존재 확인
+			assertThat(verificationRedisService.existsVerificationToken(request.email())).isTrue();
 		}
 
 		@Sql(scripts = {
@@ -171,6 +191,9 @@ class MemberInfoServiceIT {
 							Integer.class
 					)
 			).isZero();
+
+			//인증토큰 존재 확인
+			assertThat(verificationRedisService.existsVerificationToken(request.email())).isTrue();
 		}
 
 	}

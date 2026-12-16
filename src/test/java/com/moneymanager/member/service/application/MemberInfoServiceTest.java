@@ -11,6 +11,7 @@ import com.moneymanager.member.entity.MemberDetail;
 import com.moneymanager.member.enums.Gender;
 import com.moneymanager.member.repository.MemberDetailRepository;
 import com.moneymanager.member.repository.MemberRepository;
+import com.moneymanager.member.service.email.redis.EmailVerificationRedisService;
 import com.moneymanager.member.service.validation.MemberDuplicateValidator;
 import com.moneymanager.member.service.validation.MemberFieldValidator;
 import com.moneymanager.member.service.validation.MemberRegistrationValidator;
@@ -30,8 +31,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 
-import static com.moneymanager.global.enums.ErrorCode.CONSTRAINT_VIOLATION;
-import static com.moneymanager.global.enums.ErrorCode.REQUIRED_VALUE;
+import static com.moneymanager.global.enums.ErrorCode.*;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -48,6 +48,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("MemberInfoService 단위 테스트")
 class MemberInfoServiceTest {
+    
+    @Mock
+    private EmailVerificationRedisService emailVerificationRedisService;
 
     @Mock
     private MemberFieldValidator fieldValidator;
@@ -225,14 +228,18 @@ class MemberInfoServiceTest {
                     Gender.NORMAL.getValue()
             );
 
+            given(emailVerificationRedisService.existsVerificationToken(request.email()))
+                    .willReturn(true);
+
         	//when
             assertThatCode(() -> target.register(request))
                     .doesNotThrowAnyException();
 
         	//then
-            InOrder order = inOrder(registrationValidator, passwordEncoder, memberRepository, memberDetailRepository);
+            InOrder order = inOrder(registrationValidator, passwordEncoder, memberRepository, memberDetailRepository, emailVerificationRedisService);
 
             order.verify(registrationValidator).validateSignup(request);
+            order.verify(emailVerificationRedisService).existsVerificationToken(request.email());
             order.verify(passwordEncoder).encode(request.password());
             order.verify(memberRepository).insert(any(Member.class));
             order.verify(memberDetailRepository).insert(any(MemberDetail.class));
@@ -250,6 +257,9 @@ class MemberInfoServiceTest {
                     MemberData.EMAIL,
                     Gender.NORMAL.getValue()
             );
+
+            given(emailVerificationRedisService.existsVerificationToken(request.email()))
+                    .willReturn(true);
 
             //when
             assertThatCode(() -> target.register(request))
@@ -302,9 +312,35 @@ class MemberInfoServiceTest {
                     .hasFieldError("username")
                     .hasFieldError("email");
 
+            verifyNoInteractions(emailVerificationRedisService);
             verifyNoInteractions(passwordEncoder);
             verifyNoInteractions(memberRepository);
             verifyNoInteractions(memberDetailRepository);
+        }
+        
+        @Test
+        @DisplayName("이메일 인증이 미완료면 예외가 발생한다.")
+        void throwsException_whenVerificationTokenDoesNotExist() {
+            //given
+            MemberCreateRequest request = new MemberCreateRequest(
+                    MemberData.USERNAME,
+                    MemberData.PASSWORD,
+                    MemberData.NAME,
+                    "19950101",
+                    MemberData.EMAIL,
+                    Gender.NORMAL.getValue()
+            );
+
+            given(emailVerificationRedisService.existsVerificationToken(request.email()))
+                    .willReturn(false);
+        	
+        	//when
+            Throwable throwable = catchThrowable(() -> target.register(request));
+
+        	//then
+        	ApplicationExceptionAssert.assertThatApplicationException(throwable)
+                    .hasErrorCode(REQUIRED_NOT_EXIST)
+                    .hasMessageKey("error.signup.failed");
         }
 
         @Test
@@ -319,6 +355,9 @@ class MemberInfoServiceTest {
                     MemberData.EMAIL,
                     Gender.NORMAL.getValue()
             );
+
+            given(emailVerificationRedisService.existsVerificationToken(request.email()))
+                    .willReturn(true);
 
             willThrow(
                     new DuplicateKeyException("회원번호 중복 예외")
@@ -335,6 +374,7 @@ class MemberInfoServiceTest {
                     .hasMessageKey("error.signup.failed");
 
             verifyNoInteractions(memberDetailRepository);
+            verify(emailVerificationRedisService, never()).deleteVerificationToken(request.email());
         }
 
     }
