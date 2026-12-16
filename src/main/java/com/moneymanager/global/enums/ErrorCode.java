@@ -28,7 +28,7 @@ public enum ErrorCode {
 	API_ERROR("600", "API 오류", HttpStatus.BAD_GATEWAY),
 	API_REJECTED("605", "API 요청 거부", HttpStatus.UNPROCESSABLE_ENTITY),
 	/** DB 오류 */
-	CONSTRAINT_VIOLATION("706", "제약조건 위반", HttpStatus.INTERNAL_SERVER_ERROR),
+	CONSTRAINT_VIOLATION("706", "제약조건 위반", HttpStatus.CONFLICT),
 	/**기타 오류*/
 	INTERNAL_SERVER_ERROR("900", "내부서버 오류", HttpStatus.INTERNAL_SERVER_ERROR);
 

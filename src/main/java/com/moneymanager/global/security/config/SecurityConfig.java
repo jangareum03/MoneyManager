@@ -46,7 +46,7 @@ public class SecurityConfig {
 						.antMatchers("/css/**", "/js/**", "/image/**").permitAll()
 						.antMatchers("/signup").permitAll()
 						.antMatchers("/test/**").permitAll()
-						.antMatchers("/api/accounts/**", "/api/email-verifications/**").permitAll()
+						.antMatchers("/api/members/**", "/api/email-verifications/**").permitAll()
 						.anyRequest().hasRole("USER")
 				)
 				.addFilterBefore(new CspNonceFilter(), HeaderWriterFilter.class);

@@ -47,7 +47,13 @@ public class MessageResolver implements ResponseBodyAdvice<ApiResponse<?>> {
                 LocaleContextHolder.getLocale()
         );
 
-        return ApiResponse.success(message, body.data());
+        return new ApiResponse<>(
+                message,
+                body.next(),
+                body.data(),
+                body.code(),
+                body.errors()
+        );
     }
 
 }

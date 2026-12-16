@@ -27,6 +27,10 @@ public record ApiResponse<T>(
         return new ApiResponse<>(message, null, data, null, null);
     }
 
+    public static <T> ApiResponse<T> next(String message, String url, T data) {
+        return new ApiResponse<>(message, url, data, null, null);
+    }
+
     public static <T> ApiResponse<T> failure(ErrorCode code, String message) {
         return new ApiResponse<>(message, null, null, code, null);
     }
