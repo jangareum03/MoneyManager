@@ -1,7 +1,7 @@
 package com.moneymanager.member.service.validation;
 
 import com.moneymanager.member.repository.MemberRepository;
-import com.moneymanager.support.data.MemberTestData;
+import com.moneymanager.support.data.MemberData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -33,36 +33,36 @@ class MemberDuplicateValidatorTest {
     private MemberDuplicateValidator target;
 
     @Nested
-    @DisplayName("아이디 중복 메서드는")
-    class ExistenceUsername {
+    @DisplayName("이메일 존재 확인 메서드는")
+    class ExistenceEmail {
 
         @Test
-        @DisplayName("아이디가 존재하면 true를 반환한다.")
-        void returnTure_whenUsernameExist() {
+        @DisplayName("이메일이 존재하면 true를 반환한다.")
+        void returnsTrue_whenEmailExist() {
         	//given
-            String username = MemberTestData.DEFAULT_USERNAME;
-            
-            given(memberRepository.existsByUsername(username))
+            String email = MemberData.EMAIL;
+
+            given(memberRepository.existsByEmail(email))
                     .willReturn(1);
-        	
+
         	//when
-            boolean result = target.existsUsername(username);
-        	
+            boolean result = target.existsEmail(email);
+
         	//then
         	assertThat(result).isTrue();
         }
-        
-        @Test
-        @DisplayName("아이디가 존재하지 않으면 false를 반환한다.")
-        void returnsFalse_whenUsernameDoesNotExist() {
-            //given
-            String username = MemberTestData.DEFAULT_USERNAME;
 
-            given(memberRepository.existsByUsername(username))
+        @Test
+        @DisplayName("이메일이 존재하지 않으면 false을 반환한다.")
+        void returnsFalse_whenEmailDoesNotExist() {
+            //given
+            String email = MemberData.EMAIL;
+
+            given(memberRepository.existsByEmail(email))
                     .willReturn(0);
 
             //when
-            boolean result = target.existsUsername(username);
+            boolean result = target.existsEmail(email);
 
             //then
             assertThat(result).isFalse();

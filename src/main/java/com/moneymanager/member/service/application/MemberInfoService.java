@@ -1,6 +1,7 @@
 package com.moneymanager.member.service.application;
 
 import com.moneymanager.global.annotation.WorkLog;
+import com.moneymanager.member.domain.dto.response.EmailAvailabilityResponse;
 import com.moneymanager.member.domain.dto.response.UsernameAvailabilityResponse;
 import com.moneymanager.member.service.validation.MemberDuplicateValidator;
 import com.moneymanager.member.service.validation.MemberFieldValidator;
@@ -30,6 +31,15 @@ public class MemberInfoService {
         boolean isExist = duplicateValidator.existsUsername(username);
 
         return new UsernameAvailabilityResponse(!isExist);
+    }
+
+    @WorkLog("이메일 중복 확인")
+    public EmailAvailabilityResponse processEmailVerification(String email) {
+        fieldValidator.validateEmail(email);
+
+        boolean isExist = duplicateValidator.existsEmail(email);
+
+        return new EmailAvailabilityResponse(!isExist);
     }
 
 }

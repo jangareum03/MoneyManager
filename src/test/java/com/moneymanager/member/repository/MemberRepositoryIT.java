@@ -68,10 +68,42 @@ class MemberRepositoryIT extends RepositoryIntegrationTest {
     class ExistsEmailTest {
 
         @Test
+        @DisplayName("가입된 이메일이면 true를 반환한다.")
+        void returnsTrue_whenEmailExist() {
+        	//given
+            String email = MemberData.EMAIL;
+
+        	//when
+            boolean result = target.existsByEmail(email);
+
+        	//then
+            assertThat(result).isTrue();
+        }
+
+        @Test
+        @DisplayName("미가입된 이메일이면 false를 반환한다.")
+        void returnFalse_whenEmailDoesNotExist() {
+        	//given
+            String email = "new123@test.com";
+
+        	//when
+            boolean result = target.existsByEmail(email);
+
+        	//then
+        	assertThat(result).isFalse();
+        }
+
+    }
+
+    @Nested
+    @DisplayName("이메일 존재 여부 메서드는")
+    class ExistsEmailTest {
+
+        @Test
         @DisplayName("가입된 이메일이면 1을 반환한다.")
         void returnsOne_whenEmailExist() {
         	//given
-            String email = MemberData.EMAIL;
+            String email = MemberTestData.DEFAULT_EMAIL;
 
         	//when
             Integer result = target.existsByEmail(email);

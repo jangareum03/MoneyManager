@@ -44,4 +44,8 @@ public class MemberRepository {
         return jdbcTemplate.queryForObject(MemberSql.existsBy(MemberColumn.USERNAME), Integer.class, username) == 1;
     }
 
+    public boolean existsByEmail(String email) {
+        return jdbcTemplate.queryForObject(MemberSql.existsBy(MemberColumn.EMAIL), Integer.class, email) == 1;
+    }
+
 }
