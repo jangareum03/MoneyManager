@@ -9,11 +9,11 @@ export const getDuplicationButton = (page: Page) => {
 };
 
 export const getEmailSendButton = (page:Page) => {
-    return page.getByRole('button', {name: '전송'});
+    return page.getByRole('button', {name: '발송'});
 }
 
-export const getEmailCodeInput = (page:Page) => {
-    return page.locator('.signup-page__code-group .signup-page__input')
+export const getEmailVerificationButton = (page:Page)=> {
+    return page.getByRole('button', {name: '인증하기'});
 }
 
 export const getTimer = (page:Page) => {

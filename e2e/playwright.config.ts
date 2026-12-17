@@ -1,9 +1,14 @@
-import { defineConfig, devices } from '@playwright/test';
-
+import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
   /* Run tests in files in parallel */
+  timeout: 30000,
+
+  expect: {
+    timeout: 10000
+  },
+
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
@@ -29,6 +34,10 @@ export default defineConfig({
     video: 'retain-on-failure',
 
     headless: true,
+
+    /* 최대 대기시간 설정 */
+    actionTimeout: 10000,
+    navigationTimeout: 30000
   },
 
   /* Configure projects for major browsers */

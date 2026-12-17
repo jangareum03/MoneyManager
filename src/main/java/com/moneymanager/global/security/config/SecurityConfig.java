@@ -37,7 +37,8 @@ public class SecurityConfig {
 				.sessionManagement( session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS) )
 				.authorizeHttpRequests(auth -> auth
 						.antMatchers("/css/**", "/js/**", "/image/**").permitAll()
-						.antMatchers("/api/accounts/**").permitAll()
+						.antMatchers("/signup").permitAll()
+						.antMatchers("/api/accounts/**", "/api/email-verifications/**").permitAll()
 						.anyRequest().hasRole("USER")
 				)
 				.addFilterBefore(new CspNonceFilter(), HeaderWriterFilter.class);
