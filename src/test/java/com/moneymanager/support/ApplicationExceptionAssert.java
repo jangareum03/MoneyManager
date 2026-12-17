@@ -1,8 +1,11 @@
 package com.moneymanager.support;
 
+import com.moneymanager.global.dto.FieldError;
 import com.moneymanager.global.enums.ErrorCode;
 import com.moneymanager.global.exception.ApplicationException;
 import org.assertj.core.api.AbstractAssert;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -37,6 +40,53 @@ public class ApplicationExceptionAssert extends AbstractAssert<ApplicationExcept
 		isNotNull();
 
 		assertThat(actual.getMessageKey()).isEqualTo(key);
+
+		return this;
+	}
+
+	public ApplicationExceptionAssert hasFieldErrors() {
+		isNotNull();
+
+		assertThat(actual.getFieldErrors()).isNotEmpty();
+
+		return this;
+	}
+
+	public ApplicationExceptionAssert hasFieldErrorCount(int count) {
+		isNotNull();
+
+		assertThat(actual.getFieldErrors()).hasSize(count);
+
+		return this;
+	}
+
+	public ApplicationExceptionAssert hasFieldError(String field) {
+		isNotNull();
+
+		assertThat(actual.getFieldErrors())
+				.extracting(FieldError::field)
+				.contains(field);
+
+		return this;
+	}
+
+	public ApplicationExceptionAssert hasFieldError(String field, String messageKey) {
+		isNotNull();
+
+		assertThat(actual.getFieldErrors())
+				.anySatisfy(error -> {
+					assertThat(error.field()).isEqualTo(field);
+					assertThat(error.message()).isEqualTo(messageKey);
+				});
+
+		return this;
+	}
+
+	public ApplicationExceptionAssert hasFieldErrors(List<FieldError> errors) {
+		isNotNull();
+
+		assertThat(actual.getFieldErrors())
+				.containsExactlyElementsOf(errors);
 
 		return this;
 	}

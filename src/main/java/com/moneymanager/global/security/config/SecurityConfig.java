@@ -8,6 +8,8 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.HeaderWriterFilter;
 
@@ -27,6 +29,11 @@ import org.springframework.security.web.header.HeaderWriterFilter;
 public class SecurityConfig {
 
 	@Bean
+	public PasswordEncoder passwordEncoder() {
+		return new BCryptPasswordEncoder();
+	}
+
+	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		http
 				.csrf().disable()
@@ -38,7 +45,8 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						.antMatchers("/css/**", "/js/**", "/image/**").permitAll()
 						.antMatchers("/signup").permitAll()
-						.antMatchers("/api/accounts/**", "/api/email-verifications/**").permitAll()
+						.antMatchers("/test/**").permitAll()
+						.antMatchers("/api/members/**", "/api/email-verifications/**").permitAll()
 						.anyRequest().hasRole("USER")
 				)
 				.addFilterBefore(new CspNonceFilter(), HeaderWriterFilter.class);

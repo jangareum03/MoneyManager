@@ -214,4 +214,59 @@ class EmailVerificationRedisServiceIT extends RedisIntegrationTest {
 
 	}
 
+
+	@Nested
+	@DisplayName("인증토큰 조회 메서드는")
+	class existsToken {
+
+		@AfterEach
+		void tearDown() {
+			target.deleteVerificationToken(email);
+		}
+
+		@Test
+		@DisplayName("이메일에 해당하는 토큰이 존재하면 true를 반환한다.")
+		void returnsTrue_whenTokenExist() {
+			//given
+			target.saveVerificationToken(email);
+
+			//when
+			boolean result = target.existsVerificationToken(email);
+
+			//then
+			assertThat(result).isTrue();
+		}
+
+		@Test
+		@DisplayName("만료시간이 지나면 false를 반환한다.")
+		void returnsFalse_whenExpirePassed() throws InterruptedException {
+			//given: 만료시간 지난 후 조회한다.
+			target.saveVerificationToken(email);
+
+			assertThat(target.existsVerificationToken(email)).isTrue();
+
+			Thread.sleep(3000L);
+
+			//when
+			boolean result =  target.existsVerificationToken(email);
+
+			//then
+			assertThat(result).isFalse();
+		}
+
+		@Test
+		@DisplayName("이메일에 해당하는 토큰이 존재하지 않으면 false를 반환한다.")
+		void returnsFalse_whenTokenDoesNotExist() {
+			//given
+			target.saveVerificationToken(email);
+
+			//when
+			boolean result = target.existsVerificationToken("hong123@test.com");
+
+			//then
+			assertThat(result).isFalse();
+		}
+
+	}
+
 }

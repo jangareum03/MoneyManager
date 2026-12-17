@@ -7,10 +7,11 @@ const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
 
 // 상태변수
 const canSubmit = {
-    id: false,
+    username: false,
     pwd: false,
     name: false,
-    email: false
+    email: false,
+    birthdate: true
 };
 
 const pwdState = {
@@ -51,7 +52,9 @@ function initElements() {
         username: document.getElementById('username'),
         password: document.getElementById('password'),
         confirm: document.getElementById('re-password'),
+        name: document.getElementById('name'),
         email: document.getElementById('email'),
+        birthdate: document.getElementById('birth'),
         sendButton: document.querySelector('[data-action="send-verification"]')
     };
 }
@@ -64,6 +67,8 @@ function initEvent() {
     document.addEventListener("click", onClick);
     document.addEventListener('input', onInput);
     document.addEventListener('focusout', onFocusOut);
+
+    document.addEventListener('submit', handleSubmit);
 }
 
 //클릭 이벤트
@@ -88,7 +93,7 @@ function onInput(event) {
         return;
     }
 
-    handleInputChange(target);
+    handleInput(target);
 }
 
 //포커스 아웃 이벤트
@@ -122,19 +127,7 @@ function handleButtonClick(button) {
     }
 }
 
-function handleUsernameInput() {
-    lastUsername = null;
-    canSubmit.id = false;
-
-    cancelUsernameRequest();
-}
-
-function handlePasswordInput() {
-    pwdState.pwd = false;
-    pwdState.confirm = false;
-}
-
-function handleInputChange(input) {
+function handleInput(input) {
     switch (input) {
         case signupElements.username:
             handleUsernameInput();
@@ -143,9 +136,24 @@ function handleInputChange(input) {
         case signupElements.confirm:
             handlePasswordInput();
             break;
+        case signupElements.name:
+            canSubmit.name = false;
+            break;
     }
 
     removeFieldMessage(input.parentElement);
+}
+
+function handleUsernameInput() {
+    lastUsername = null;
+    canSubmit.username = false;
+
+    cancelUsernameRequest();
+}
+
+function handlePasswordInput() {
+    pwdState.pwd = false;
+    pwdState.confirm = false;
 }
 
 function handleInputFocusOut(input) {
@@ -161,7 +169,31 @@ function handleInputFocusOut(input) {
         }
     }else if(input === signupElements.confirm) {
         validateConfirmPassword(input);
+    }else if(input === signupElements.name) {
+        validateName(input);
+    }else if(input === signupElements.birthdate) {
+        validateBirthdate(input);
     }
+}
+
+function handleSubmit(event) {
+    const form = event.target;
+
+    if(!form.matches('.signup__form')) {
+        return;
+    }
+
+    event.preventDefault();
+
+    //회원가입 가능 여부 확인
+    const canSubmit = checkSignup();
+
+    if(!canSubmit) {
+        showAlert(Message.page('requiredError'));
+        return;
+    }
+
+    void submitForm();
 }
 
 
@@ -242,7 +274,7 @@ async function handleUsernameAvailabilityResponse(response, input) {
     renderFieldMessage(input.parentElement, message, type);
 
     lastUsername = available ? input.value.trim() : null;
-    canSubmit.id = available;
+    canSubmit.username = available;
 }
 
 // 이전 요청 취소
@@ -531,7 +563,7 @@ function createEmailCodeElement() {
     const wrapper = createElement('div', {className: 'signup__input-wrap'});
 
     const input = createElement('input', {
-        id: 'verification-code',
+        username: 'verification-code',
         className: 'form-input',
         attributes: {
             type: 'text',
@@ -544,7 +576,7 @@ function createEmailCodeElement() {
     const info = createElement('div', {className: 'signup__input-info'});
 
     const timer = createElement('output', {
-        id: 'timer',
+        username: 'timer',
         className: 'signup__timer'
     });
 
@@ -687,6 +719,169 @@ function handleVerificationExpired(message) {
 
 
 /* =================================================
+    생년월일 확인
+==================================================*/
+function validateBirthdate(birthInput) {
+    const birthValue = birthInput.value;
+
+    //생년월일 미입력 시 종료
+    if(!(birthValue || birthValue.trim())) {
+        canSubmit.birthdate = true;
+
+        removeFieldMessage(birthInput.parentElement);
+        return;
+    }
+
+    const message = validateBirthdateValue(birthValue);
+    if(message) {
+        canSubmit.birthdate = false;
+
+        renderFieldMessage(birthInput.parentElement, message);
+        return;
+    }
+
+    removeFieldMessage(birthInput.parentElement);
+}
+
+function validateBirthdateValue(birth) {
+    const value = birth.trim();
+
+    if(!/^[0-9]{8}$/.test(value)) {
+        return Message.page('birthFormat');
+    }
+
+    return null;
+}
+
+
+/* =================================================
+    회원가입
+==================================================*/
+function checkSignup() {
+    //필수값 확인
+    if(!canSubmit.username) {
+        renderFieldMessage(signupElements.username.parentElement, '아이디를 확인해주세요.');
+    }
+
+    if(!canSubmit.pwd) {
+        renderFieldMessage(signupElements.password.parentElement, '비밀번호를 확인해주세요.');
+    }
+
+    if(!canSubmit.name) {
+        renderFieldMessage(signupElements.name.parentElement, '이름을 확인해주세요.');
+    }
+
+    if(!canSubmit.email) {
+        renderFieldMessage(signupElements.email.parentElement, '이메일을 확인해주세요.');
+    }
+
+    return Object.values(canSubmit).every(value => value === true);
+}
+
+async function submitForm() {
+    const request = getSignupRequest();
+
+    try {
+        const response = await fetchSignup(request);
+
+        if(!response.ok) {
+            const error = await response.json();
+            handleSubmitError(error);
+
+            return;
+        }
+
+        handleSubmitSuccess(response.json());
+    }catch(error) {
+        showAlert(Message.page('networkError'));
+    }
+}
+
+function getSignupRequest() {
+    return {
+        'username' : signupElements.username.value.trim(),
+        'password' : signupElements.password.value.trim(),
+        'name' : signupElements.name.value.trim(),
+        'birthdate' : signupElements.birthdate.value.trim(),
+        'email' : signupElements.email.value.trim(),
+        'gender' : getGender()
+    };
+}
+
+function getGender() {
+    return document.querySelector(
+        'input[name="gender"]:checked'
+    )?.value ?? 'n';
+}
+
+function handleSubmitSuccess(result) {
+    const { message, next } = result;
+
+    showAlert(message);
+
+    location.href = next;
+}
+
+function handleSubmitError(error) {
+    const { message, code, errors } = error;
+
+    //알럿 표시
+    showAlert(message);
+
+    if(code === 'API_ERROR') {
+        return;
+    }
+
+    //각각 필드 오류 표시
+    Object.entries(errors ?? {}).forEach(([key, value]) => {
+        const field = signupElements[key];
+
+        if(!field) {
+            return;
+        }
+
+        renderFieldMessage(field.parentElement, value);
+    });
+}
+
+/* =================================================
+    이름 검증
+==================================================*/
+function validateName(nameInput) {
+    const nameValue = nameInput.value;
+
+    const message = validateNameValue(nameValue);
+    if(message) {
+        canSubmit.name = false;
+
+        renderFieldMessage(nameInput.parentElement, message);
+        return;
+    }
+
+    canSubmit.name = true;
+    removeFieldMessage(nameInput.parentElement);
+}
+
+function validateNameValue(name) {
+    const value = name.trim();
+
+    if(!value) {
+        return Message.page('nameRequired');
+    }
+
+    const length = value.length;
+    if(length < 2 || length > 5) {
+        return Message.page('nameLength');
+    }
+
+    if(!/^[가-힣]{2,5}$/.test(value)) {
+        return Message.page('nameFormat');
+    }
+
+    return null;
+}
+
+/* =================================================
     API 통신
 ==================================================*/
 function fetchUsernameAvailability(username, signal) {
@@ -747,6 +942,19 @@ function fetchEmailCodeVerification(email, code) {
     );
 }
 
+function fetchSignup(request) {
+    return fetch(
+        '/api/members/signup',
+        {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify(request),
+        }
+    );
+}
+
 
 /* =================================================
     화면 랜더링
@@ -765,12 +973,14 @@ function removeFieldMessage(parent) {
 function showAlert(text, field) {
     alert(text);
 
-    removeFieldMessage(field);
+    if(field) {
+        removeFieldMessage(field);
 
-    ClassUtil.add(
-        field.querySelector('.form-input'),
-        'form-input--error',
-    );
+        ClassUtil.add(
+            field.querySelector('.form-input'),
+            'form-input--error',
+        );
+    }
 }
 
 
@@ -784,8 +994,8 @@ function createElement(tagName, options = {}) {
         element.className = options.className;
     }
 
-    if(options.id) {
-        element.id = options.id;
+    if(options.username) {
+        element.id = options.username;
     }
 
     if(options.attributes) {

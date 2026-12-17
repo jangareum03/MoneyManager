@@ -2,6 +2,8 @@ package com.moneymanager.global.dto;
 
 import com.moneymanager.global.enums.ErrorCode;
 
+import java.util.List;
+
 /**
  * <p>
  * 패키지이름    : com.moneymanager.global.domain.dto.response<br>
@@ -12,17 +14,29 @@ import com.moneymanager.global.enums.ErrorCode;
  * </p>
  */
 public record ApiResponse<T>(
-        ErrorCode code,
         String message,
-        T data
+
+        String next,
+        T data,
+
+        ErrorCode code,
+        List<FieldError> errors
 ) {
 
     public static <T> ApiResponse<T> success(String message, T data) {
-        return new ApiResponse<>(null, message, data);
+        return new ApiResponse<>(message, null, data, null, null);
+    }
+
+    public static <T> ApiResponse<T> next(String message, String url, T data) {
+        return new ApiResponse<>(message, url, data, null, null);
     }
 
     public static <T> ApiResponse<T> failure(ErrorCode code, String message) {
-        return new ApiResponse<>(code, message, null);
+        return new ApiResponse<>(message, null, null, code, null);
+    }
+
+    public static <T> ApiResponse<T> validateFailure(ErrorCode code, String message, List<FieldError> errors) {
+        return new ApiResponse<>(message, null, null, code, errors);
     }
 
 }

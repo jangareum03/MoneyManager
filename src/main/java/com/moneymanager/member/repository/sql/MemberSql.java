@@ -1,4 +1,4 @@
-package com.moneymanager.member.repository;
+package com.moneymanager.member.repository.sql;
 
 import com.moneymanager.member.enums.MemberColumn;
 
@@ -25,7 +25,15 @@ public final class MemberSql {
 					birthdate,
 					email
 				)
-				VALUES (?, ?, ?, ?, ?, ?, ?)
+				VALUES (
+					:id,
+					:memberNum,
+					:userName,
+					:password,
+					:name,
+					:birthDate,
+					:email
+				)
 			""";
 
 	private static final String EXISTS = """
@@ -34,7 +42,7 @@ public final class MemberSql {
 					WHEN EXISTS (
 						SELECT 1
 							FROM tb_member
-							WHERE %s = ?
+							WHERE %s = :value
 					)
 					THEN 1
 					ELSE 0
