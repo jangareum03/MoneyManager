@@ -2,7 +2,7 @@ package com.moneymanager.member.service.email.sender;
 
 import com.icegreen.greenmail.util.GreenMail;
 import com.icegreen.greenmail.util.ServerSetup;
-import com.moneymanager.support.data.MemberTestData;
+import com.moneymanager.support.data.MemberData;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -72,7 +72,7 @@ class EmailSenderIT {
 	@DisplayName("HTML 템플릿이 포함된 인증 이메일 발송한다.")
 	void sendsCodeMail_whenHTMLGiven() throws MessagingException, IOException {
 		//given
-		String email = MemberTestData.DEFAULT_EMAIL;
+		String email = MemberData.EMAIL;
 		String code = "123456";
 		
 		//when

@@ -10,7 +10,7 @@ import com.moneymanager.member.domain.dto.request.EmailSendRequest;
 import com.moneymanager.member.service.email.redis.EmailVerificationRedisService;
 import com.moneymanager.support.ApplicationExceptionAssert;
 import com.moneymanager.support.RedisIntegrationTest;
-import com.moneymanager.support.data.MemberTestData;
+import com.moneymanager.support.data.MemberData;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,7 +48,7 @@ class MemberEmailServiceIT extends RedisIntegrationTest {
 	@DisplayName("이메일 전송 메서드는")
 	class VerifyEmail {
 
-		private final EmailSendRequest request = new EmailSendRequest(MemberTestData.DEFAULT_EMAIL);
+		private final EmailSendRequest request = new EmailSendRequest(MemberData.EMAIL);
 
 		@Nested
 		@DisplayName("메일 전송 성공 케이스")
@@ -56,7 +56,7 @@ class MemberEmailServiceIT extends RedisIntegrationTest {
 
 			@AfterEach
 			void tearDown() {
-				redisService.deleteCodeKey(MemberTestData.DEFAULT_EMAIL);
+				redisService.deleteCodeKey(MemberData.EMAIL);
 			}
 
 			@Test
@@ -105,7 +105,7 @@ class MemberEmailServiceIT extends RedisIntegrationTest {
 		@DisplayName("인증번호 검증 성공 시 Redis 키를 삭제한다.")
 		void deleteRedisKey_successfully() {
 			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
+			String email = MemberData.EMAIL;
 			String code = "123456";
 
 			redisService.saveVerificationCode(email, code);
@@ -123,7 +123,7 @@ class MemberEmailServiceIT extends RedisIntegrationTest {
 		@DisplayName("인증번호 검증 성공 시 인증토큰을 Redis에 저장한다.")
 		void savesRedisKey_successfully() {
 			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
+			String email = MemberData.EMAIL;
 			String code = "123456";
 
 			redisService.saveVerificationCode(email, code);
@@ -142,7 +142,7 @@ class MemberEmailServiceIT extends RedisIntegrationTest {
 		@DisplayName("인증번호 검증 샐피 시 Redis 인증번호를 유지한다.")
 		void verifyEmailCode_fail() {
 			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
+			String email = MemberData.EMAIL;
 			String code = "123456";
 
 			redisService.saveVerificationCode(email, code);

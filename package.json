@@ -12,5 +12,8 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:ui": "vitest --ui"
+  },
+  "dependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }

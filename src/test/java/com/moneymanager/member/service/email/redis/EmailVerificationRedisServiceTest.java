@@ -4,7 +4,7 @@ import com.moneymanager.global.properties.RedisVerificationProperties;
 import com.moneymanager.global.util.HmacGenerator;
 import com.moneymanager.member.repository.RedisRepository;
 import com.moneymanager.support.ApplicationExceptionAssert;
-import com.moneymanager.support.data.MemberTestData;
+import com.moneymanager.support.data.MemberData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -57,7 +57,7 @@ class EmailVerificationRedisServiceTest {
 		@DisplayName("인증코드를 HMAC 해싱하여 Redis에 저장한다.")
 		void saveCode() {
 			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
+			String email = MemberData.EMAIL;
 			String code = "123456";
 			String hashCode = "hash-123456";
 
@@ -89,7 +89,7 @@ class EmailVerificationRedisServiceTest {
 	@DisplayName("전송 횟수 증가 메서드는")
 	class Increment {
 
-		String email = MemberTestData.DEFAULT_EMAIL;
+		String email = MemberData.EMAIL;
 		String sendKey = PREFIX_KEY.concat("send:"+email);
 
 		RedisVerificationProperties.Expiration expiration;
@@ -146,7 +146,7 @@ class EmailVerificationRedisServiceTest {
 		@DisplayName("최대 인증시도 초과하면 block 키를 저장한다.")
 		void savesBlockKey_whenRetryLimitIsExceeded() {
 			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
+			String email = MemberData.EMAIL;
 			String key = PREFIX_KEY.concat("block:"+email);
 
 			given(redisRepository.increment(sendKey))
@@ -192,7 +192,7 @@ class EmailVerificationRedisServiceTest {
 		@DisplayName("키가 존재하면 차감한다.")
 		void decrementCount_whenKeyExist() {
 			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
+			String email = MemberData.EMAIL;
 			String key = PREFIX_KEY.concat("count:"+email);
 			
 			given(redisRepository.exists(key))
@@ -209,7 +209,7 @@ class EmailVerificationRedisServiceTest {
 		@DisplayName("키가 존재하지 않으면 차감하지 않는다.")
 		void doesNotDecrement_whenKeyDoesNotExist() {
 			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
+			String email = MemberData.EMAIL;
 			String key = PREFIX_KEY.concat("count:"+email);
 
 			given(redisRepository.exists(key))
@@ -232,7 +232,7 @@ class EmailVerificationRedisServiceTest {
 		@DisplayName("Redis에 인증번호가 존재하면 인증번호를 반환한다.")
 		void returnsCode_whenEmailExist() {
 			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
+			String email = MemberData.EMAIL;
 			String expectedCode  = "123456";
 
 			String key = PREFIX_KEY.concat("code:"+email);
@@ -251,7 +251,7 @@ class EmailVerificationRedisServiceTest {
 		@DisplayName("Redis에 인증번호가 존재하지 않으면 null을 반환한다.")
 		void returnsNull_whenEmailDoesNotExist() {
 			//given
-			String email = MemberTestData.DEFAULT_EMAIL;
+			String email = MemberData.EMAIL;
 			String key = PREFIX_KEY.concat("code:"+email);
 
 			given(redisRepository.getValue(key))

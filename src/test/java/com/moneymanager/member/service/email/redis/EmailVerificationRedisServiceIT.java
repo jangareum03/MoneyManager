@@ -1,7 +1,7 @@
 package com.moneymanager.member.service.email.redis;
 
 import com.moneymanager.support.RedisIntegrationTest;
-import com.moneymanager.support.data.MemberTestData;
+import com.moneymanager.support.data.MemberData;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -26,7 +26,7 @@ class EmailVerificationRedisServiceIT extends RedisIntegrationTest {
 	@Autowired
 	private EmailVerificationRedisService target;
 
-	private final String email = MemberTestData.DEFAULT_EMAIL;
+	private final String email = MemberData.EMAIL;
 
 	@Nested
 	@DisplayName("인증코드 저장 메서드는")
