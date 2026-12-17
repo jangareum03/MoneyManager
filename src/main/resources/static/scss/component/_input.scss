@@ -1,0 +1,67 @@
+/*==============================
+                            input 스타일
+==============================*/
+@use '../abstract/variables' as v;
+
+.form-input {
+    flex: 1;
+
+    width: 100%;
+    min-height: v.$size-input-md;
+    padding: 0.5rem 1rem;
+
+    font-size: v.$font-size-lg;
+    color: v.$color-text-default;
+    background-color: v.$color-bg-default;
+
+    border: 1px solid v.$color-border-default;
+    border-radius: 5px;
+
+    &::placeholder {
+        font-size:  1.125rem;
+        color: v.$color-gray-400;
+    }
+
+    //마우스 오버 상태
+    &:hover {
+        border-color: v.$color-gray-400;
+    }
+
+    //포커스 상태
+    &:focus {
+        outline: none;
+        border: 1.8px solid v.$color-green-500;
+    }
+
+    //오류 상태
+    &--error {
+        border-color: v.$color-border-error;
+
+        &:hover {
+            border-color: v.$color-border-error-hover;
+        }
+
+        &:active {
+            border-color: v.$color-border-error-active;
+        }
+    }
+
+    //성공 상태
+    &--success {
+        border-color: v.$color-border-success;
+
+        &:hover {
+            border-color: v.$color-border-success-hover;
+        }
+
+        &:active {
+            border-color: v.$color-border-success-active;
+        }
+    }
+
+    //비활성화 상태
+    &:disabled {
+        background-color: v.$color-bg-disabled;
+    }
+
+}
